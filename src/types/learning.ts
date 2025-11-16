@@ -37,6 +37,10 @@ export interface Resource {
   downvotes: number;
   comments: ResourceComment[];
   tags: string[];
+  // Referencias opcionales
+  roadmapId?: string; // Si está relacionado con un roadmap completo
+  roadmapResourceId?: string; // Si está relacionado con un recurso específico de un milestone
+  milestoneId?: string; // Para contexto adicional del recurso del milestone
 }
 
 export interface Answer {
@@ -58,13 +62,29 @@ export interface Question {
   upvotes: number;
   answers: Answer[];
   solved: boolean;
+  // Referencias opcionales
+  roadmapId?: string; // Si está relacionado con un roadmap completo
+  roadmapResourceId?: string; // Si está relacionado con un recurso específico de un milestone
+  milestoneId?: string; // Para contexto adicional del recurso del milestone
+}
+
+export interface RoadmapResource {
+  id: string;
+  title: string;
+  url?: string;
+  type: 'article' | 'video' | 'course' | 'book' | 'documentation' | 'practice';
+  description?: string;
 }
 
 export interface RoadmapMilestone {
   id: string;
   title: string;
   description?: string;
+  estimatedHours?: number;
+  skills: string[];
+  resources: RoadmapResource[];
   completed: boolean;
+  order: number;
 }
 
 export interface Roadmap {
@@ -72,8 +92,13 @@ export interface Roadmap {
   title: string;
   description: string;
   categoryId: string;
+  subCategoryId?: string;
   author: string;
   createdAt: string;
+  estimatedWeeks?: number;
+  prerequisites: string[];
+  goals: string[];
   milestones: RoadmapMilestone[];
   isPublic: boolean;
+  tags: string[];
 }

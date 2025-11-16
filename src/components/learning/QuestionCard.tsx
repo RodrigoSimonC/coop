@@ -4,17 +4,16 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ThumbsUp, MessageSquare, CheckCircle2 } from 'lucide-react';
+import { MessageSquare, CheckCircle2 } from 'lucide-react';
 import { Question } from '@/types/learning';
 
 interface QuestionCardProps {
   question: Question;
-  onUpvote: () => void;
   onAnswer: () => void;
   onView: () => void;
 }
 
-export default function QuestionCard({ question, onUpvote, onAnswer, onView }: QuestionCardProps) {
+export default function QuestionCard({ question, onAnswer, onView }: QuestionCardProps) {
   return (
     <Card className="hover:shadow-md transition-shadow">
       <CardHeader>
@@ -40,15 +39,6 @@ export default function QuestionCard({ question, onUpvote, onAnswer, onView }: Q
       <CardContent>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onUpvote}
-              className="flex items-center gap-1"
-            >
-              <ThumbsUp className="w-4 h-4" />
-              <span>{question.upvotes}</span>
-            </Button>
             <Button
               variant="ghost"
               size="sm"

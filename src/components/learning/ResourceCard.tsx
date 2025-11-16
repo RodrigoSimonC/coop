@@ -4,13 +4,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ThumbsUp, ThumbsDown, MessageSquare, ExternalLink, FileText, Video, Image, Code } from 'lucide-react';
+import { MessageSquare, ExternalLink, FileText, Video, Image, Code } from 'lucide-react';
 import { Resource } from '@/types/learning';
 
 interface ResourceCardProps {
   resource: Resource;
-  onUpvote: () => void;
-  onDownvote: () => void;
   onComment: () => void;
   onView: () => void;
 }
@@ -23,7 +21,7 @@ const typeIcons: Record<string, any> = {
   code: Code,
 };
 
-export default function ResourceCard({ resource, onUpvote, onDownvote, onComment, onView }: ResourceCardProps) {
+export default function ResourceCard({ resource, onComment, onView }: ResourceCardProps) {
   const TypeIcon = typeIcons[resource.type] || FileText;
 
   return (
@@ -49,24 +47,6 @@ export default function ResourceCard({ resource, onUpvote, onDownvote, onComment
       <CardContent>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onUpvote}
-              className="flex items-center gap-1"
-            >
-              <ThumbsUp className="w-4 h-4" />
-              <span>{resource.upvotes}</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onDownvote}
-              className="flex items-center gap-1"
-            >
-              <ThumbsDown className="w-4 h-4" />
-              <span>{resource.downvotes}</span>
-            </Button>
             <Button
               variant="ghost"
               size="sm"
