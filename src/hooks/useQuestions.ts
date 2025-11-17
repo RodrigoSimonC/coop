@@ -6,14 +6,16 @@ import { Question, Answer } from '@/types/learning';
 import { toast } from 'sonner';
 
 export function useQuestions(currentUser: string) {
-  const [questions, setQuestions] = useState<Question[]>([]);
-
-  useEffect(() => {
-    loadQuestions();
-  }, []);
+  const [questions, setQuestions] = useState<Question[]>(() => {
+    const data = storageService.getQuestions();
+    console.log('📚 [useQuestions] Initial load - Loaded', data.length, 'questions');
+    return data;
+  });
 
   const loadQuestions = () => {
-    setQuestions(storageService.getQuestions());
+    const data = storageService.getQuestions();
+    console.log('📚 [useQuestions] loadQuestions - Loaded', data.length, 'questions');
+    setQuestions(data);
   };
 
   const createQuestion = (data: {
@@ -47,8 +49,9 @@ export function useQuestions(currentUser: string) {
     };
 
     const updatedQuestions = [...questions, question];
-    setQuestions(updatedQuestions);
     storageService.saveQuestions(updatedQuestions);
+    console.log('➕ [useQuestions] createQuestion - Saved and updating state');
+    setQuestions(updatedQuestions);
     toast.success('Pregunta creada exitosamente');
     return true;
   };
@@ -57,8 +60,9 @@ export function useQuestions(currentUser: string) {
     const updatedQuestions = questions.map(q =>
       q.id === questionId ? { ...q, upvotes: q.upvotes + 1 } : q
     );
-    setQuestions(updatedQuestions);
     storageService.saveQuestions(updatedQuestions);
+    console.log('👍 [useQuestions] upvoteQuestion - Updating state');
+    setQuestions(updatedQuestions);
     toast.success('Voto registrado');
   };
 
@@ -76,16 +80,18 @@ export function useQuestions(currentUser: string) {
         ? { ...q, answers: [...q.answers, answer] }
         : q
     );
-    setQuestions(updatedQuestions);
     storageService.saveQuestions(updatedQuestions);
+    console.log('💬 [useQuestions] addAnswer - Added answer, updating state with', updatedQuestions.find(q => q.id === questionId)?.answers.length, 'answers');
+    setQuestions(updatedQuestions);
     toast.success('Respuesta agregada');
     return answer;
   };
 
   const deleteQuestion = (questionId: string) => {
     const updatedQuestions = questions.filter(q => q.id !== questionId);
-    setQuestions(updatedQuestions);
     storageService.saveQuestions(updatedQuestions);
+    console.log('🗑️ [useQuestions] deleteQuestion - Updating state');
+    setQuestions(updatedQuestions);
     toast.success('Pregunta eliminada exitosamente');
   };
 

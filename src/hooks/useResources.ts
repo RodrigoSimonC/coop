@@ -6,14 +6,16 @@ import { Resource, ResourceComment } from '@/types/learning';
 import { toast } from 'sonner';
 
 export function useResources(currentUser: string) {
-  const [resources, setResources] = useState<Resource[]>([]);
-
-  useEffect(() => {
-    loadResources();
-  }, []);
+  const [resources, setResources] = useState<Resource[]>(() => {
+    const data = storageService.getResources();
+    console.log('📚 [useResources] Initial load - Loaded', data.length, 'resources');
+    return data;
+  });
 
   const loadResources = () => {
-    setResources(storageService.getResources());
+    const data = storageService.getResources();
+    console.log('📚 [useResources] loadResources - Loaded', data.length, 'resources');
+    setResources(data);
   };
 
   const createResource = (data: {
@@ -53,8 +55,9 @@ export function useResources(currentUser: string) {
     };
 
     const updatedResources = [...resources, resource];
-    setResources(updatedResources);
     storageService.saveResources(updatedResources);
+    console.log('➕ [useResources] createResource - Saved and updating state');
+    setResources(updatedResources);
     toast.success('Recurso creado exitosamente');
     return true;
   };
@@ -63,8 +66,9 @@ export function useResources(currentUser: string) {
     const updatedResources = resources.map(r =>
       r.id === resourceId ? { ...r, upvotes: r.upvotes + 1 } : r
     );
-    setResources(updatedResources);
     storageService.saveResources(updatedResources);
+    console.log('👍 [useResources] upvoteResource - Updating state');
+    setResources(updatedResources);
     toast.success('Voto registrado');
   };
 
@@ -72,8 +76,9 @@ export function useResources(currentUser: string) {
     const updatedResources = resources.map(r =>
       r.id === resourceId ? { ...r, downvotes: r.downvotes + 1 } : r
     );
-    setResources(updatedResources);
     storageService.saveResources(updatedResources);
+    console.log('👎 [useResources] downvoteResource - Updating state');
+    setResources(updatedResources);
   };
 
   const addComment = (resourceId: string, content: string) => {
@@ -89,16 +94,18 @@ export function useResources(currentUser: string) {
         ? { ...r, comments: [...r.comments, comment] }
         : r
     );
-    setResources(updatedResources);
     storageService.saveResources(updatedResources);
+    console.log('💬 [useResources] addComment - Added comment, updating state with', updatedResources.find(r => r.id === resourceId)?.comments.length, 'comments');
+    setResources(updatedResources);
     toast.success('Comentario agregado');
     return comment;
   };
 
   const deleteResource = (resourceId: string) => {
     const updatedResources = resources.filter(r => r.id !== resourceId);
-    setResources(updatedResources);
     storageService.saveResources(updatedResources);
+    console.log('🗑️ [useResources] deleteResource - Updating state');
+    setResources(updatedResources);
     toast.success('Recurso eliminado exitosamente');
   };
 

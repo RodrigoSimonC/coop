@@ -74,7 +74,10 @@ export function CreateQuestionDialog({
         milestoneId: '',
         roadmapResourceId: '',
       });
-      setOpen(false);
+      // Pequeño delay para que el usuario vea el toast de éxito antes de cerrar
+      setTimeout(() => {
+        setOpen(false);
+      }, 300);
     }
   };
 

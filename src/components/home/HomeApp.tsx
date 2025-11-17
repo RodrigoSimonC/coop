@@ -22,6 +22,7 @@ import { CategoriesTab } from './CategoriesTab';
 import { ResourceDetailDialog } from '@/components/dialogs/ResourceDetailDialog';
 import { QuestionDetailDialog } from '@/components/dialogs/QuestionDetailDialog';
 import { RoadmapDetailDialog } from '@/components/dialogs/RoadmapDetailDialog';
+import { AskMilestoneQuestionDialog } from '@/components/dialogs/AskMilestoneQuestionDialog';
 
 import { Resource, Question, Roadmap } from '@/types/learning';
 
@@ -29,6 +30,7 @@ export default function HomeApp() {
   const [activeTab, setActiveTab] = useState('home');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedMilestoneFilter, setSelectedMilestoneFilter] = useState<string>('');
   const [currentUser] = useState('Usuario Demo');
 
   // Custom hooks para lógica de negocio
@@ -38,13 +40,34 @@ export default function HomeApp() {
   const questionsHook = useQuestions(currentUser);
   const roadmapsHook = useRoadmaps(currentUser);
 
-  // Estados para diálogos de detalle
-  const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
-  const [selectedQuestion, setSelectedQuestion] = useState<Question | null>(null);
-  const [selectedRoadmap, setSelectedRoadmap] = useState<Roadmap | null>(null);
+  // Estados para diálogos de detalle - guardamos solo IDs
+  const [selectedResourceId, setSelectedResourceId] = useState<string | null>(null);
+  const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(null);
+  const [selectedRoadmapId, setSelectedRoadmapId] = useState<string | null>(null);
   const [showResourceDetail, setShowResourceDetail] = useState(false);
   const [showQuestionDetail, setShowQuestionDetail] = useState(false);
   const [showRoadmapDetail, setShowRoadmapDetail] = useState(false);
+
+  // Derivar los objetos completos del estado global
+  const selectedResource = selectedResourceId
+    ? resourcesHook.resources.find(r => r.id === selectedResourceId) ?? null
+    : null;
+  const selectedQuestion = selectedQuestionId
+    ? questionsHook.questions.find(q => q.id === selectedQuestionId) ?? null
+    : null;
+  const selectedRoadmap = selectedRoadmapId
+    ? roadmapsHook.roadmaps.find(r => r.id === selectedRoadmapId) ?? null
+    : null;
+  
+  // Estado para diálogo de pregunta sobre milestone
+  const [showAskMilestoneQuestion, setShowAskMilestoneQuestion] = useState(false);
+  const [milestoneQuestionContext, setMilestoneQuestionContext] = useState<{
+    roadmapTitle: string;
+    milestoneTitle: string;
+    categoryId: string;
+    roadmapId: string;
+    milestoneId: string;
+  } | null>(null);
 
   // Filtros
   const filteredResources = resourcesHook.filterResources(searchQuery, selectedCategory);
@@ -59,48 +82,66 @@ export default function HomeApp() {
 
   // Handlers para recursos
   const handleViewResource = (resource: Resource) => {
-    setSelectedResource(resource);
+    setSelectedResourceId(resource.id);
     setShowResourceDetail(true);
   };
 
   const handleAddComment = (content: string) => {
     if (!selectedResource) return;
+    console.log('📝 [HomeApp] handleAddComment - Adding comment to resource:', selectedResource.id);
     resourcesHook.addComment(selectedResource.id, content);
-    // Actualizar el recurso seleccionado con el nuevo comentario
-    const updatedResource = resourcesHook.resources.find(r => r.id === selectedResource.id);
-    if (updatedResource) setSelectedResource(updatedResource);
+    console.log('✅ [HomeApp] handleAddComment - Comment added, React will auto-update from global state');
   };
 
   // Handlers para preguntas
   const handleViewQuestion = (question: Question) => {
-    setSelectedQuestion(question);
+    setSelectedQuestionId(question.id);
     setShowQuestionDetail(true);
   };
 
   const handleAddAnswer = (content: string) => {
     if (!selectedQuestion) return;
+    console.log('📝 [HomeApp] handleAddAnswer - Adding answer to question:', selectedQuestion.id);
     questionsHook.addAnswer(selectedQuestion.id, content);
-    // Actualizar la pregunta seleccionada con la nueva respuesta
-    const updatedQuestion = questionsHook.questions.find(q => q.id === selectedQuestion.id);
-    if (updatedQuestion) setSelectedQuestion(updatedQuestion);
+    console.log('✅ [HomeApp] handleAddAnswer - Answer added, React will auto-update from global state');
   };
 
   // Handlers para roadmaps
   const handleViewRoadmap = (roadmap: Roadmap) => {
-    setSelectedRoadmap(roadmap);
+    setSelectedRoadmapId(roadmap.id);
     setShowRoadmapDetail(true);
   };
 
   const handleToggleMilestone = (milestoneId: string) => {
     if (!selectedRoadmap) return;
-    const updatedRoadmap = roadmapsHook.toggleMilestone(selectedRoadmap.id, milestoneId);
-    if (updatedRoadmap) setSelectedRoadmap(updatedRoadmap);
+    roadmapsHook.toggleMilestone(selectedRoadmap.id, milestoneId);
+    console.log('✅ [HomeApp] handleToggleMilestone - Milestone toggled, React will auto-update');
   };
 
   const handleAddMilestone = (milestoneData: any) => {
     if (!selectedRoadmap) return;
-    const updatedRoadmap = roadmapsHook.addMilestone(selectedRoadmap.id, milestoneData);
-    if (updatedRoadmap) setSelectedRoadmap(updatedRoadmap);
+    roadmapsHook.addMilestone(selectedRoadmap.id, milestoneData);
+    console.log('✅ [HomeApp] handleAddMilestone - Milestone added, React will auto-update');
+  };
+
+  const handleAskQuestionAboutMilestone = (milestoneId: string, milestoneTitle: string) => {
+    if (!selectedRoadmap) return;
+    
+    setMilestoneQuestionContext({
+      roadmapTitle: selectedRoadmap.title,
+      milestoneTitle,
+      categoryId: selectedRoadmap.categoryId,
+      roadmapId: selectedRoadmap.id,
+      milestoneId,
+    });
+    
+    setShowAskMilestoneQuestion(true);
+  };
+
+  const handleViewMilestoneQuestions = (milestoneId: string) => {
+    setSelectedMilestoneFilter(milestoneId);
+    setActiveTab('questions');
+    setShowRoadmapDetail(false);
   };
 
   return (
@@ -183,8 +224,10 @@ export default function HomeApp() {
               filteredQuestions={filteredQuestions}
               searchQuery={searchQuery}
               selectedCategory={selectedCategory}
+              selectedMilestoneFilter={selectedMilestoneFilter}
               onSearchChange={setSearchQuery}
               onCategoryChange={setSelectedCategory}
+              onClearMilestoneFilter={() => setSelectedMilestoneFilter('')}
               onCreateQuestion={questionsHook.createQuestion}
               onViewQuestion={handleViewQuestion}
             />
@@ -240,8 +283,29 @@ export default function HomeApp() {
         roadmap={selectedRoadmap}
         onToggleMilestone={handleToggleMilestone}
         onAddMilestone={handleAddMilestone}
+        onAskQuestion={handleAskQuestionAboutMilestone}
+        onViewQuestions={handleViewMilestoneQuestions}
         onDelete={selectedRoadmap ? () => roadmapsHook.deleteRoadmap(selectedRoadmap.id) : undefined}
       />
+
+      {milestoneQuestionContext && (
+        <AskMilestoneQuestionDialog
+          open={showAskMilestoneQuestion}
+          onOpenChange={setShowAskMilestoneQuestion}
+          roadmapTitle={milestoneQuestionContext.roadmapTitle}
+          milestoneTitle={milestoneQuestionContext.milestoneTitle}
+          categoryId={milestoneQuestionContext.categoryId}
+          roadmapId={milestoneQuestionContext.roadmapId}
+          milestoneId={milestoneQuestionContext.milestoneId}
+          onCreateQuestion={questionsHook.createQuestion}
+          onQuestionCreated={() => {
+            // Usar setTimeout para asegurar que la pregunta se guarde antes de navegar
+            setTimeout(() => {
+              handleViewMilestoneQuestions(milestoneQuestionContext.milestoneId);
+            }, 100);
+          }}
+        />
+      )}
     </div>
   );
 }

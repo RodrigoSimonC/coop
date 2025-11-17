@@ -3,7 +3,9 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, HelpCircle } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Search, HelpCircle, X } from 'lucide-react';
 import QuestionCard from '@/components/learning/QuestionCard';
 import { CreateQuestionDialog } from '@/components/dialogs/CreateQuestionDialog';
 import { Category, Question } from '@/types/learning';
@@ -14,8 +16,10 @@ interface QuestionsTabProps {
   filteredQuestions: Question[];
   searchQuery: string;
   selectedCategory: string;
+  selectedMilestoneFilter?: string;
   onSearchChange: (query: string) => void;
   onCategoryChange: (category: string) => void;
+  onClearMilestoneFilter?: () => void;
   onCreateQuestion: (data: any) => boolean;
   onViewQuestion: (question: Question) => void;
 }
@@ -26,13 +30,42 @@ export function QuestionsTab({
   filteredQuestions,
   searchQuery,
   selectedCategory,
+  selectedMilestoneFilter,
   onSearchChange,
   onCategoryChange,
+  onClearMilestoneFilter,
   onCreateQuestion,
   onViewQuestion,
 }: QuestionsTabProps) {
+  // Filtrar adicionalmente por milestone si está activo
+  const displayQuestions = selectedMilestoneFilter
+    ? filteredQuestions.filter(q => q.milestoneId === selectedMilestoneFilter)
+    : filteredQuestions;
   return (
     <div className="space-y-6">
+      {selectedMilestoneFilter && onClearMilestoneFilter && (
+        <Card className="bg-primary/5 border-primary/20">
+          <CardContent className="py-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Badge variant="secondary">Filtrado por Hito</Badge>
+                <span className="text-sm text-muted-foreground">
+                  Mostrando solo preguntas de este hito específico
+                </span>
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={onClearMilestoneFilter}
+                className="gap-2"
+              >
+                <X className="w-4 h-4" />
+                Limpiar Filtro
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex-1 flex gap-2">
           <div className="relative flex-1">
@@ -66,7 +99,7 @@ export function QuestionsTab({
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {filteredQuestions.map(question => (
+        {displayQuestions.map(question => (
           <QuestionCard
             key={question.id}
             question={question}
@@ -76,7 +109,7 @@ export function QuestionsTab({
         ))}
       </div>
 
-      {filteredQuestions.length === 0 && (
+      {displayQuestions.length === 0 && (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <HelpCircle className="w-12 h-12 text-muted-foreground mb-4" />

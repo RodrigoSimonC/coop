@@ -67,8 +67,8 @@ export function useRoadmaps(currentUser: string) {
     });
     setRoadmaps(updatedRoadmaps);
     storageService.saveRoadmaps(updatedRoadmaps);
+    console.log('✅ [useRoadmaps] toggleMilestone - Updated state');
     toast.success('Progreso actualizado');
-    return updatedRoadmaps.find(r => r.id === roadmapId) || null;
   };
 
   const addMilestone = (roadmapId: string, milestoneData: {
@@ -96,8 +96,8 @@ export function useRoadmaps(currentUser: string) {
     });
     setRoadmaps(updatedRoadmaps);
     storageService.saveRoadmaps(updatedRoadmaps);
+    console.log('✅ [useRoadmaps] addMilestone - Updated state');
     toast.success('Hito agregado exitosamente');
-    return updatedRoadmaps.find(r => r.id === roadmapId) || null;
   };
 
   const deleteRoadmap = (roadmapId: string) => {
