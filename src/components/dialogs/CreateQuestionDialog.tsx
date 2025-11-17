@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { MentionTextarea } from '@/components/MentionTextarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus } from 'lucide-react';
 import { Category, Roadmap } from '@/types/learning';
@@ -132,11 +132,10 @@ export function CreateQuestionDialog({
           </div>
           <div>
             <Label htmlFor="q-description">Descripción</Label>
-            <Textarea
-              id="q-description"
+            <MentionTextarea
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Proporciona más detalles sobre tu pregunta"
+              onChange={(value) => setFormData({ ...formData, description: value })}
+              placeholder="Proporciona más detalles sobre tu pregunta (usa @ para mencionar)"
               rows={4}
             />
           </div>

@@ -4,9 +4,11 @@ import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Trash2, Plus, Clock, Target, BookOpen, ExternalLink, MessageSquare, Eye } from 'lucide-react';
-import { Roadmap, RoadmapResource } from '@/types/learning';
+import { Trash2, Plus, Clock, Target, BookOpen, ExternalLink, MessageSquare, Eye, Trophy, Zap, Edit, Edit2 } from 'lucide-react';
+import { Roadmap, RoadmapResource, TechnicalChallenge } from '@/types/learning';
 import { AddMilestoneDialog } from './AddMilestoneDialog';
+import { CreateChallengeDialog } from './CreateChallengeDialog';
+import { ChallengeDetailDialog } from './ChallengeDetailDialog';
 
 interface RoadmapDetailDialogProps {
   open: boolean;
@@ -23,6 +25,15 @@ interface RoadmapDetailDialogProps {
   onAskQuestion?: (milestoneId: string, milestoneTitle: string) => void;
   onViewQuestions?: (milestoneId: string) => void;
   onDelete?: () => void;
+  onCreateChallenge?: (milestoneId: string, challengeData: any) => void;
+  onUpdateChallenge?: (milestoneId: string, challengeData: any) => void;
+  onDeleteChallenge?: (milestoneId: string) => void;
+  onSubmitSolution?: (milestoneId: string, challengeId: string, solutionData: any) => void;
+  onRateSolution?: (milestoneId: string, challengeId: string, solutionId: string, rating: number) => void;
+  onReviewSolution?: (milestoneId: string, challengeId: string, solutionId: string, comments: string) => void;
+  onEditRoadmap?: () => void;
+  onEditMilestone?: (milestoneId: string) => void;
+  onDeleteMilestone?: (milestoneId: string) => void;
 }
 
 export function RoadmapDetailDialog({
@@ -34,16 +45,41 @@ export function RoadmapDetailDialog({
   onAskQuestion,
   onViewQuestions,
   onDelete,
+  onCreateChallenge,
+  onUpdateChallenge,
+  onDeleteChallenge,
+  onSubmitSolution,
+  onRateSolution,
+  onReviewSolution,
+  onEditRoadmap,
+  onEditMilestone,
+  onDeleteMilestone,
 }: RoadmapDetailDialogProps) {
   const [showAddMilestone, setShowAddMilestone] = useState(false);
+  const [showCreateChallenge, setShowCreateChallenge] = useState(false);
+  const [selectedMilestoneForChallenge, setSelectedMilestoneForChallenge] = useState<string | null>(null);
+  const [selectedChallenge, setSelectedChallenge] = useState<{milestoneId: string, challenge: TechnicalChallenge} | null>(null);
+  const [editingChallenge, setEditingChallenge] = useState<{milestoneId: string, challenge: TechnicalChallenge} | null>(null);
 
   if (!roadmap) return null;
 
   // Valores por defecto para roadmaps antiguos
   const milestones = roadmap.milestones || [];
-  const prerequisites = roadmap.prerequisites || [];
-  const goals = roadmap.goals || [];
-  const tags = roadmap.tags || [];
+  const prerequisites: string[] = Array.isArray(roadmap.prerequisites) 
+    ? roadmap.prerequisites 
+    : (typeof roadmap.prerequisites === 'string' 
+      ? (roadmap.prerequisites as string).split(',').map((p: string) => p.trim()).filter(Boolean)
+      : []);
+  const goals: string[] = Array.isArray(roadmap.goals)
+    ? roadmap.goals
+    : (typeof roadmap.goals === 'string'
+      ? (roadmap.goals as string).split(',').map((g: string) => g.trim()).filter(Boolean)
+      : []);
+  const tags: string[] = Array.isArray(roadmap.tags)
+    ? roadmap.tags
+    : (typeof roadmap.tags === 'string'
+      ? (roadmap.tags as string).split(',').map((t: string) => t.trim()).filter(Boolean)
+      : []);
 
   const completedMilestones = milestones.filter(m => m.completed).length;
   const totalHours = milestones.reduce((sum, m) => sum + (m.estimatedHours || 0), 0);
@@ -54,8 +90,18 @@ export function RoadmapDetailDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-[90vw] max-h-[95vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-2xl">{roadmap.title}</DialogTitle>
-            <DialogDescription className="mt-2">{roadmap.description}</DialogDescription>
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex-1">
+                <DialogTitle className="text-2xl">{roadmap.title}</DialogTitle>
+                <DialogDescription className="mt-2">{roadmap.description}</DialogDescription>
+              </div>
+              {onEditRoadmap && (
+                <Button variant="outline" size="sm" onClick={onEditRoadmap}>
+                  <Edit className="w-4 h-4 mr-2" />
+                  Editar Roadmap
+                </Button>
+              )}
+            </div>
           </DialogHeader>
 
           <div className="space-y-6">
@@ -96,7 +142,7 @@ export function RoadmapDetailDialog({
                   Prerequisitos
                 </h4>
                 <div className="flex flex-wrap gap-2">
-                  {prerequisites.map((prereq, i) => (
+                  {prerequisites.map((prereq: string, i: number) => (
                     <Badge key={i} variant="outline">{prereq}</Badge>
                   ))}
                 </div>
@@ -111,7 +157,7 @@ export function RoadmapDetailDialog({
                   Objetivos de Aprendizaje
                 </h4>
                 <ul className="space-y-1">
-                  {goals.map((goal, i) => (
+                  {goals.map((goal: string, i: number) => (
                     <li key={i} className="text-sm flex items-start gap-2">
                       <span className="text-primary mt-0.5">✓</span>
                       <span>{goal}</span>
@@ -124,7 +170,7 @@ export function RoadmapDetailDialog({
             {/* Tags */}
             {tags.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                {tags.map((tag, i) => (
+                {tags.map((tag: string, i: number) => (
                   <Badge key={i} variant="secondary">#{tag}</Badge>
                 ))}
               </div>
@@ -183,7 +229,7 @@ export function RoadmapDetailDialog({
                       <div className="flex items-start justify-between gap-4 mb-3">
                         <div className="flex-1">
                           <h5 className="font-semibold text-lg mb-2">{milestone.title}</h5>
-                          <div className="flex gap-2">
+                          <div className="flex flex-wrap gap-2">
                             {onAskQuestion && (
                               <Button
                                 size="sm"
@@ -206,9 +252,38 @@ export function RoadmapDetailDialog({
                                 Ver Preguntas
                               </Button>
                             )}
+                            {milestone.challenge ? (
+                              <Button
+                                size="sm"
+                                variant="default"
+                                className="gap-2 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+                                onClick={() => setSelectedChallenge({ milestoneId: milestone.id, challenge: milestone.challenge! })}
+                              >
+                                <Trophy className="w-3.5 h-3.5" />
+                                Ver Desafío
+                                {milestone.challenge.solutions.length > 0 && (
+                                  <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-xs">
+                                    {milestone.challenge.solutions.length}
+                                  </Badge>
+                                )}
+                              </Button>
+                            ) : onCreateChallenge && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="gap-2 border-dashed"
+                                onClick={() => {
+                                  setSelectedMilestoneForChallenge(milestone.id);
+                                  setShowCreateChallenge(true);
+                                }}
+                              >
+                                <Zap className="w-3.5 h-3.5" />
+                                Crear Desafío
+                              </Button>
+                            )}
                           </div>
                         </div>
-                        <div className="flex gap-2 flex-shrink-0">
+                        <div className="flex gap-2 flex-shrink-0 items-start">
                           {milestone.completed && (
                             <Badge className="bg-green-500/10 text-green-600 border-green-500/20">
                               Completado
@@ -219,6 +294,30 @@ export function RoadmapDetailDialog({
                               <Clock className="w-3 h-3" />
                               {milestone.estimatedHours}h
                             </Badge>
+                          )}
+                          {onEditMilestone && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7"
+                              onClick={() => onEditMilestone(milestone.id)}
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </Button>
+                          )}
+                          {onDeleteMilestone && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7 text-destructive hover:text-destructive"
+                              onClick={() => {
+                                if (confirm(`¿Eliminar el hito "${milestone.title}"?`)) {
+                                  onDeleteMilestone(milestone.id);
+                                }
+                              }}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
                           )}
                         </div>
                       </div>
@@ -339,6 +438,59 @@ export function RoadmapDetailDialog({
           open={showAddMilestone}
           onOpenChange={setShowAddMilestone}
           onAddMilestone={onAddMilestone}
+        />
+      )}
+
+      {onCreateChallenge && selectedMilestoneForChallenge && (
+        <CreateChallengeDialog
+          open={showCreateChallenge}
+          onOpenChange={setShowCreateChallenge}
+          onCreateChallenge={(challengeData) => {
+            onCreateChallenge(selectedMilestoneForChallenge, challengeData);
+            setSelectedMilestoneForChallenge(null);
+          }}
+        />
+      )}
+
+      {onUpdateChallenge && editingChallenge && (
+        <CreateChallengeDialog
+          open={!!editingChallenge}
+          onOpenChange={(open) => !open && setEditingChallenge(null)}
+          existingChallenge={editingChallenge.challenge}
+          onCreateChallenge={(challengeData) => {
+            onUpdateChallenge(editingChallenge.milestoneId, challengeData);
+            setEditingChallenge(null);
+          }}
+        />
+      )}
+
+      {selectedChallenge && (
+        <ChallengeDetailDialog
+          open={!!selectedChallenge}
+          onOpenChange={(open) => !open && setSelectedChallenge(null)}
+          challenge={selectedChallenge.challenge}
+          onEdit={onUpdateChallenge ? () => {
+            setEditingChallenge(selectedChallenge);
+            setSelectedChallenge(null);
+          } : undefined}
+          onDelete={onDeleteChallenge ? () => {
+            onDeleteChallenge(selectedChallenge.milestoneId);
+          } : undefined}
+          onSubmitSolution={(solutionData) => {
+            if (onSubmitSolution) {
+              onSubmitSolution(selectedChallenge.milestoneId, selectedChallenge.challenge.id, solutionData);
+            }
+          }}
+          onRateSolution={(solutionId, rating) => {
+            if (onRateSolution) {
+              onRateSolution(selectedChallenge.milestoneId, selectedChallenge.challenge.id, solutionId, rating);
+            }
+          }}
+          onReviewSolution={(solutionId, comments) => {
+            if (onReviewSolution) {
+              onReviewSolution(selectedChallenge.milestoneId, selectedChallenge.challenge.id, solutionId, comments);
+            }
+          }}
         />
       )}
     </>

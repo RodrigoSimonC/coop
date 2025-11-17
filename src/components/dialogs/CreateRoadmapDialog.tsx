@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus } from 'lucide-react';
-import { Category, SubCategory } from '@/types/learning';
+import { Category, SubCategory, Roadmap } from '@/types/learning';
 
 interface CreateRoadmapDialogProps {
   categories: Category[];
@@ -24,24 +24,40 @@ interface CreateRoadmapDialogProps {
     tags: string;
     isPublic: boolean;
   }) => boolean;
+  existingRoadmap?: Roadmap;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function CreateRoadmapDialog({
   categories,
   subCategories,
   onCreateRoadmap,
+  existingRoadmap,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
 }: CreateRoadmapDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  
+  // Usar props controladas si existen, sino usar estado interno
+  const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
+  const setOpen = controlledOnOpenChange || setInternalOpen;
   const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    categoryId: '',
-    subCategoryId: '',
-    estimatedWeeks: '',
-    prerequisites: '',
-    goals: '',
-    tags: '',
-    isPublic: true,
+    title: existingRoadmap?.title || '',
+    description: existingRoadmap?.description || '',
+    categoryId: existingRoadmap?.categoryId || '',
+    subCategoryId: existingRoadmap?.subCategoryId || '',
+    estimatedWeeks: existingRoadmap?.estimatedWeeks?.toString() || '',
+    prerequisites: Array.isArray(existingRoadmap?.prerequisites) 
+      ? existingRoadmap.prerequisites.join(', ') 
+      : (existingRoadmap?.prerequisites || ''),
+    goals: Array.isArray(existingRoadmap?.goals)
+      ? existingRoadmap.goals.join(', ')
+      : (existingRoadmap?.goals || ''),
+    tags: Array.isArray(existingRoadmap?.tags)
+      ? existingRoadmap.tags.join(', ')
+      : (existingRoadmap?.tags || ''),
+    isPublic: existingRoadmap?.isPublic ?? true,
   });
 
   const filteredSubCategories = subCategories.filter(
@@ -54,34 +70,41 @@ export function CreateRoadmapDialog({
       estimatedWeeks: formData.estimatedWeeks ? parseInt(formData.estimatedWeeks) : undefined,
     });
     if (success) {
-      setFormData({
-        title: '',
-        description: '',
-        categoryId: '',
-        subCategoryId: '',
-        estimatedWeeks: '',
-        prerequisites: '',
-        goals: '',
-        tags: '',
-        isPublic: true,
-      });
+      if (!existingRoadmap) {
+        setFormData({
+          title: '',
+          description: '',
+          categoryId: '',
+          subCategoryId: '',
+          estimatedWeeks: '',
+          prerequisites: '',
+          goals: '',
+          tags: '',
+          isPublic: true,
+        });
+      }
       setOpen(false);
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button className="flex items-center gap-2">
-          <Plus className="w-4 h-4" />
-          Nuevo Roadmap
-        </Button>
-      </DialogTrigger>
+      {!existingRoadmap && (
+        <DialogTrigger asChild>
+          <Button className="flex items-center gap-2">
+            <Plus className="w-4 h-4" />
+            Nuevo Roadmap
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Crear Roadmap de Aprendizaje</DialogTitle>
+          <DialogTitle>{existingRoadmap ? 'Editar Roadmap' : 'Crear Roadmap de Aprendizaje'}</DialogTitle>
           <DialogDescription>
-            Define una ruta de aprendizaje estructurada con objetivos, prerequisitos y tiempo estimado
+            {existingRoadmap 
+              ? 'Modifica los detalles del roadmap'
+              : 'Define una ruta de aprendizaje estructurada con objetivos, prerequisitos y tiempo estimado'
+            }
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -217,7 +240,7 @@ export function CreateRoadmapDialog({
               Cancelar
             </Button>
             <Button onClick={handleSubmit}>
-              Crear Roadmap
+              {existingRoadmap ? 'Guardar Cambios' : 'Crear Roadmap'}
             </Button>
           </div>
         </div>

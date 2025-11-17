@@ -23,6 +23,8 @@ import { ResourceDetailDialog } from '@/components/dialogs/ResourceDetailDialog'
 import { QuestionDetailDialog } from '@/components/dialogs/QuestionDetailDialog';
 import { RoadmapDetailDialog } from '@/components/dialogs/RoadmapDetailDialog';
 import { AskMilestoneQuestionDialog } from '@/components/dialogs/AskMilestoneQuestionDialog';
+import { CreateRoadmapDialog } from '@/components/dialogs/CreateRoadmapDialog';
+import { AddMilestoneDialog } from '@/components/dialogs/AddMilestoneDialog';
 import { CacheStatsWidget } from '@/components/CacheStatsWidget';
 
 import { Resource, Question, Roadmap } from '@/types/learning';
@@ -69,6 +71,11 @@ export default function HomeApp() {
     roadmapId: string;
     milestoneId: string;
   } | null>(null);
+
+  // Estados para edición
+  const [editingMilestoneId, setEditingMilestoneId] = useState<string | null>(null);
+  const [showEditMilestone, setShowEditMilestone] = useState(false);
+  const [showEditRoadmap, setShowEditRoadmap] = useState(false);
 
   // Filtros
   const filteredResources = resourcesHook.filterResources(searchQuery, selectedCategory);
@@ -287,6 +294,46 @@ export default function HomeApp() {
         onAskQuestion={handleAskQuestionAboutMilestone}
         onViewQuestions={handleViewMilestoneQuestions}
         onDelete={selectedRoadmap ? () => roadmapsHook.deleteRoadmap(selectedRoadmap.id) : undefined}
+        onCreateChallenge={(milestoneId: string, challengeData: any) => {
+          if (selectedRoadmap) {
+            roadmapsHook.createChallenge(selectedRoadmap.id, milestoneId, challengeData);
+          }
+        }}
+        onUpdateChallenge={(milestoneId: string, challengeData: any) => {
+          if (selectedRoadmap) {
+            roadmapsHook.updateChallenge(selectedRoadmap.id, milestoneId, challengeData);
+          }
+        }}
+        onDeleteChallenge={(milestoneId: string) => {
+          if (selectedRoadmap) {
+            roadmapsHook.deleteChallenge(selectedRoadmap.id, milestoneId);
+          }
+        }}
+        onSubmitSolution={(milestoneId: string, challengeId: string, solutionData: any) => {
+          if (selectedRoadmap) {
+            roadmapsHook.submitSolution(selectedRoadmap.id, milestoneId, challengeId, solutionData);
+          }
+        }}
+        onRateSolution={(milestoneId: string, challengeId: string, solutionId: string, rating: number) => {
+          if (selectedRoadmap) {
+            roadmapsHook.rateSolution(selectedRoadmap.id, milestoneId, challengeId, solutionId, rating);
+          }
+        }}
+        onReviewSolution={(milestoneId: string, challengeId: string, solutionId: string, comments: string) => {
+          if (selectedRoadmap) {
+            roadmapsHook.reviewSolution(selectedRoadmap.id, milestoneId, challengeId, solutionId, comments);
+          }
+        }}
+        onEditRoadmap={() => setShowEditRoadmap(true)}
+        onEditMilestone={(milestoneId: string) => {
+          setEditingMilestoneId(milestoneId);
+          setShowEditMilestone(true);
+        }}
+        onDeleteMilestone={(milestoneId: string) => {
+          if (selectedRoadmap) {
+            roadmapsHook.deleteMilestone(selectedRoadmap.id, milestoneId);
+          }
+        }}
       />
 
       {milestoneQuestionContext && (
@@ -304,6 +351,38 @@ export default function HomeApp() {
             setTimeout(() => {
               handleViewMilestoneQuestions(milestoneQuestionContext.milestoneId);
             }, 100);
+          }}
+        />
+      )}
+
+      {/* Editar Roadmap */}
+      {selectedRoadmap && (
+        <CreateRoadmapDialog
+          open={showEditRoadmap}
+          onOpenChange={setShowEditRoadmap}
+          categories={categories}
+          subCategories={subCategories}
+          existingRoadmap={selectedRoadmap}
+          onCreateRoadmap={(data) => {
+            const success = roadmapsHook.updateRoadmap(selectedRoadmap.id, data);
+            if (success) {
+              setShowEditRoadmap(false);
+            }
+            return success;
+          }}
+        />
+      )}
+
+      {/* Editar Milestone */}
+      {selectedRoadmap && editingMilestoneId && showEditMilestone && (
+        <AddMilestoneDialog
+          open={showEditMilestone}
+          onOpenChange={setShowEditMilestone}
+          existingMilestone={selectedRoadmap.milestones.find(m => m.id === editingMilestoneId)}
+          onAddMilestone={(milestoneData) => {
+            roadmapsHook.updateMilestone(selectedRoadmap.id, editingMilestoneId, milestoneData);
+            setShowEditMilestone(false);
+            setEditingMilestoneId(null);
           }}
         />
       )}

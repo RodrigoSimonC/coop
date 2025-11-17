@@ -16,8 +16,9 @@ interface RoadmapCardProps {
 }
 
 export default function RoadmapCard({ roadmap, progress = 0, onView, onFollow }: RoadmapCardProps) {
-  const completedMilestones = roadmap.milestones.filter(m => m.completed).length;
-  const totalMilestones = roadmap.milestones.length;
+  const milestones = roadmap.milestones || [];
+  const completedMilestones = milestones.filter(m => m.completed).length;
+  const totalMilestones = milestones.length;
 
   return (
     <Card className="hover:shadow-md transition-shadow">

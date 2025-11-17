@@ -4,10 +4,11 @@ import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Trash2 } from 'lucide-react';
 import { Resource } from '@/types/learning';
+import { MentionTextarea } from '@/components/MentionTextarea';
+import { MentionText } from '@/components/MentionText';
 
 interface ResourceDetailDialogProps {
   open: boolean;
@@ -60,7 +61,7 @@ export function ResourceDetailDialog({
             <div className="space-y-3 mb-4">
               {resource.comments.map((comment) => (
                 <div key={comment.id} className="bg-muted p-3 rounded-lg">
-                  <p className="text-sm">{comment.content}</p>
+                  <MentionText text={comment.content} className="text-sm" />
                   <p className="text-xs text-muted-foreground mt-1">
                     Por {comment.author} • {new Date(comment.createdAt).toLocaleDateString()}
                   </p>
@@ -68,10 +69,10 @@ export function ResourceDetailDialog({
               ))}
             </div>
             <div className="flex gap-2">
-              <Textarea
-                placeholder="Agregar un comentario..."
+              <MentionTextarea
                 value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
+                onChange={setNewComment}
+                placeholder="Agregar un comentario... (usa @ para mencionar)"
                 rows={2}
               />
               <Button onClick={handleAddComment} disabled={!newComment.trim()}>

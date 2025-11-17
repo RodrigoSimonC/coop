@@ -77,6 +77,46 @@ export interface RoadmapResource {
   description?: string;
 }
 
+export type ChallengeLevel = 'easy' | 'medium' | 'hard';
+export type ChallengeType = 'github' | 'coding-task';
+
+export interface ChallengeSolution {
+  id: string;
+  userId: string;
+  userName: string;
+  submittedAt: string;
+  githubUrl?: string; // URL del repo/commit/branch
+  commitHash?: string;
+  branch?: string;
+  description?: string; // Descripción de la solución
+  fileUrl?: string; // Link a archivo/zip
+  code?: string; // Código inline si aplica
+  status: 'pending' | 'completed' | 'reviewed';
+  reviewerComments?: string;
+  rating?: number; // 1-5 estrellas
+}
+
+export interface TechnicalChallenge {
+  id: string;
+  title: string;
+  description: string;
+  objective: string;
+  level: ChallengeLevel;
+  estimatedMinutes: number;
+  tags: string[];
+  type: ChallengeType;
+  // Para GitHub Challenge
+  githubRepoUrl?: string;
+  // Para Coding Task
+  taskInstructions?: string;
+  exampleCode?: string;
+  expectedOutput?: string;
+  // Soluciones enviadas
+  solutions: ChallengeSolution[];
+  createdAt: string;
+  createdBy: string;
+}
+
 export interface RoadmapMilestone {
   id: string;
   title: string;
@@ -86,6 +126,7 @@ export interface RoadmapMilestone {
   resources: RoadmapResource[];
   completed: boolean;
   order: number;
+  challenge?: TechnicalChallenge; // Challenge opcional del milestone
 }
 
 export interface Roadmap {

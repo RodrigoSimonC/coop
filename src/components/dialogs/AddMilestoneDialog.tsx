@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Trash2 } from 'lucide-react';
-import { RoadmapResource } from '@/types/learning';
+import { RoadmapResource, RoadmapMilestone } from '@/types/learning';
 
 interface AddMilestoneDialogProps {
   open: boolean;
@@ -20,21 +20,23 @@ interface AddMilestoneDialogProps {
     skills: string[];
     resources: RoadmapResource[];
   }) => void;
+  existingMilestone?: RoadmapMilestone;
 }
 
 export function AddMilestoneDialog({
   open,
   onOpenChange,
   onAddMilestone,
+  existingMilestone,
 }: AddMilestoneDialogProps) {
   const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    estimatedHours: '',
-    skills: '',
+    title: existingMilestone?.title || '',
+    description: existingMilestone?.description || '',
+    estimatedHours: existingMilestone?.estimatedHours?.toString() || '',
+    skills: existingMilestone?.skills?.join(', ') || '',
   });
 
-  const [resources, setResources] = useState<RoadmapResource[]>([]);
+  const [resources, setResources] = useState<RoadmapResource[]>(existingMilestone?.resources || []);
   const [currentResource, setCurrentResource] = useState({
     title: '',
     url: '',
@@ -94,9 +96,12 @@ export function AddMilestoneDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Agregar Hito al Roadmap</DialogTitle>
+          <DialogTitle>{existingMilestone ? 'Editar Hito' : 'Agregar Hito al Roadmap'}</DialogTitle>
           <DialogDescription>
-            Define un hito con recursos de aprendizaje y habilidades a adquirir
+            {existingMilestone 
+              ? 'Modifica los detalles del hito'
+              : 'Define un hito con recursos de aprendizaje y habilidades a adquirir'
+            }
           </DialogDescription>
         </DialogHeader>
         
@@ -250,7 +255,7 @@ export function AddMilestoneDialog({
               Cancelar
             </Button>
             <Button onClick={handleSubmit}>
-              Agregar Hito
+              {existingMilestone ? 'Guardar Cambios' : 'Agregar Hito'}
             </Button>
           </div>
         </div>

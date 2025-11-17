@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Trash2, Reply } from 'lucide-react';
 import { Question, Answer } from '@/types/learning';
+import { MentionTextarea } from '@/components/MentionTextarea';
+import { MentionText } from '@/components/MentionText';
 
 interface QuestionDetailDialogProps {
   open: boolean;
@@ -40,7 +41,7 @@ function RenderAnswer({
   return (
     <div className={shouldIndent ? 'ml-6 mt-2' : 'mt-2'}>
       <div className={`${depth === 0 ? 'bg-muted' : 'bg-muted/50'} p-3 rounded-lg`}>
-        <p className="text-sm">{answer.content}</p>
+        <MentionText text={answer.content} className="text-sm" />
         <div className="flex items-center justify-between mt-2">
           <p className="text-xs text-muted-foreground">
             Por {answer.author} • {new Date(answer.createdAt).toLocaleDateString()}
@@ -60,10 +61,10 @@ function RenderAnswer({
       {/* Formulario para responder a esta respuesta */}
       {replyingTo === answer.id && (
         <div className="ml-6 mt-2 flex gap-2">
-          <Textarea
-            placeholder="Escribe tu respuesta..."
+          <MentionTextarea
             value={replyContent}
-            onChange={(e) => setReplyContent(e.target.value)}
+            onChange={setReplyContent}
+            placeholder={`Responder a ${answer.author}... (usa @${answer.author})`}
             rows={2}
             className="text-sm"
           />
@@ -169,10 +170,10 @@ export function QuestionDetailDialog({
               ))}
             </div>
             <div className="flex gap-2">
-              <Textarea
-                placeholder="Escribe tu respuesta..."
+              <MentionTextarea
                 value={newAnswer}
-                onChange={(e) => setNewAnswer(e.target.value)}
+                onChange={setNewAnswer}
+                placeholder="Escribe tu respuesta... (usa @ para mencionar)"
                 rows={3}
               />
               <Button onClick={handleAddAnswer} disabled={!newAnswer.trim()}>
