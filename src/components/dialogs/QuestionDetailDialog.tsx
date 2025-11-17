@@ -5,15 +5,109 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Trash2 } from 'lucide-react';
-import { Question } from '@/types/learning';
+import { Trash2, Reply } from 'lucide-react';
+import { Question, Answer } from '@/types/learning';
 
 interface QuestionDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   question: Question | null;
-  onAddAnswer: (content: string) => void;
+  onAddAnswer: (content: string, parentAnswerId?: string) => void;
   onDelete?: () => void;
+}
+
+// Componente recursivo fuera del componente principal para evitar re-creaciones
+function RenderAnswer({ 
+  answer, 
+  depth = 0,
+  replyingTo,
+  replyContent,
+  setReplyingTo,
+  setReplyContent,
+  handleAddReply
+}: { 
+  answer: Answer; 
+  depth?: number;
+  replyingTo: string | null;
+  replyContent: string;
+  setReplyingTo: (id: string | null) => void;
+  setReplyContent: (content: string) => void;
+  handleAddReply: (parentAnswerId: string) => void;
+}) {
+  const maxDepth = 5;
+  const shouldIndent = depth < maxDepth;
+  
+  return (
+    <div className={shouldIndent ? 'ml-6 mt-2' : 'mt-2'}>
+      <div className={`${depth === 0 ? 'bg-muted' : 'bg-muted/50'} p-3 rounded-lg`}>
+        <p className="text-sm">{answer.content}</p>
+        <div className="flex items-center justify-between mt-2">
+          <p className="text-xs text-muted-foreground">
+            Por {answer.author} • {new Date(answer.createdAt).toLocaleDateString()}
+          </p>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 text-xs"
+            onClick={() => setReplyingTo(answer.id)}
+          >
+            <Reply className="w-3 h-3 mr-1" />
+            Responder
+          </Button>
+        </div>
+      </div>
+
+      {/* Formulario para responder a esta respuesta */}
+      {replyingTo === answer.id && (
+        <div className="ml-6 mt-2 flex gap-2">
+          <Textarea
+            placeholder="Escribe tu respuesta..."
+            value={replyContent}
+            onChange={(e) => setReplyContent(e.target.value)}
+            rows={2}
+            className="text-sm"
+          />
+          <div className="flex flex-col gap-1">
+            <Button
+              size="sm"
+              onClick={() => handleAddReply(answer.id)}
+              disabled={!replyContent.trim()}
+            >
+              Enviar
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setReplyingTo(null);
+                setReplyContent('');
+              }}
+            >
+              Cancelar
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Renderizar respuestas anidadas recursivamente */}
+      {answer.replies && answer.replies.length > 0 && (
+        <div className={shouldIndent ? 'border-l-2 border-muted pl-3' : ''}>
+          {answer.replies.map((reply) => (
+            <RenderAnswer 
+              key={reply.id} 
+              answer={reply} 
+              depth={depth + 1}
+              replyingTo={replyingTo}
+              replyContent={replyContent}
+              setReplyingTo={setReplyingTo}
+              setReplyContent={setReplyContent}
+              handleAddReply={handleAddReply}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function QuestionDetailDialog({
@@ -24,6 +118,8 @@ export function QuestionDetailDialog({
   onDelete,
 }: QuestionDetailDialogProps) {
   const [newAnswer, setNewAnswer] = useState('');
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [replyContent, setReplyContent] = useState('');
 
   if (!question) return null;
 
@@ -31,6 +127,13 @@ export function QuestionDetailDialog({
     if (!newAnswer.trim()) return;
     onAddAnswer(newAnswer);
     setNewAnswer('');
+  };
+
+  const handleAddReply = (parentAnswerId: string) => {
+    if (!replyContent.trim()) return;
+    onAddAnswer(replyContent, parentAnswerId);
+    setReplyContent('');
+    setReplyingTo(null);
   };
 
   return (
@@ -53,17 +156,16 @@ export function QuestionDetailDialog({
             <h4 className="font-semibold mb-3">Respuestas ({question.answers.length})</h4>
             <div className="space-y-3 mb-4">
               {question.answers.map((answer) => (
-                <div key={answer.id} className="bg-muted p-3 rounded-lg">
-                  <p className="text-sm">{answer.content}</p>
-                  <div className="flex items-center gap-3 mt-2">
-                    <Button variant="ghost" size="sm" className="h-6 text-xs">
-                      👍 {answer.upvotes}
-                    </Button>
-                    <p className="text-xs text-muted-foreground">
-                      Por {answer.author} • {new Date(answer.createdAt).toLocaleDateString()}
-                    </p>
-                  </div>
-                </div>
+                <RenderAnswer 
+                  key={answer.id} 
+                  answer={answer} 
+                  depth={0}
+                  replyingTo={replyingTo}
+                  replyContent={replyContent}
+                  setReplyingTo={setReplyingTo}
+                  setReplyContent={setReplyContent}
+                  handleAddReply={handleAddReply}
+                />
               ))}
             </div>
             <div className="flex gap-2">

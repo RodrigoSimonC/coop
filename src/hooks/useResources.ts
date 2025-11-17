@@ -4,16 +4,25 @@ import { useState, useEffect } from 'react';
 import { storageService } from '@/lib/storage-service';
 import { Resource, ResourceComment } from '@/types/learning';
 import { toast } from 'sonner';
+import { cacheService, CacheKeys, CacheStrategies } from '@/lib/cache-service';
 
 export function useResources(currentUser: string) {
   const [resources, setResources] = useState<Resource[]>(() => {
+    const cached = cacheService.get<Resource[]>(CacheKeys.RESOURCES);
+    if (cached) {
+      console.log('⚡ [useResources] Loaded from cache -', cached.length, 'resources');
+      return cached;
+    }
+    
     const data = storageService.getResources();
+    cacheService.set(CacheKeys.RESOURCES, data, CacheStrategies.STANDARD);
     console.log('📚 [useResources] Initial load - Loaded', data.length, 'resources');
     return data;
   });
 
   const loadResources = () => {
     const data = storageService.getResources();
+    cacheService.set(CacheKeys.RESOURCES, data, CacheStrategies.STANDARD);
     console.log('📚 [useResources] loadResources - Loaded', data.length, 'resources');
     setResources(data);
   };
@@ -56,6 +65,8 @@ export function useResources(currentUser: string) {
 
     const updatedResources = [...resources, resource];
     storageService.saveResources(updatedResources);
+    cacheService.invalidate(CacheKeys.RESOURCES);
+    cacheService.invalidatePattern(/^resources:category:/);
     console.log('➕ [useResources] createResource - Saved and updating state');
     setResources(updatedResources);
     toast.success('Recurso creado exitosamente');
@@ -95,6 +106,8 @@ export function useResources(currentUser: string) {
         : r
     );
     storageService.saveResources(updatedResources);
+    cacheService.invalidate(CacheKeys.RESOURCES);
+    cacheService.invalidate(CacheKeys.resourceDetail(resourceId));
     console.log('💬 [useResources] addComment - Added comment, updating state with', updatedResources.find(r => r.id === resourceId)?.comments.length, 'comments');
     setResources(updatedResources);
     toast.success('Comentario agregado');
@@ -104,6 +117,9 @@ export function useResources(currentUser: string) {
   const deleteResource = (resourceId: string) => {
     const updatedResources = resources.filter(r => r.id !== resourceId);
     storageService.saveResources(updatedResources);
+    cacheService.invalidate(CacheKeys.RESOURCES);
+    cacheService.invalidate(CacheKeys.resourceDetail(resourceId));
+    cacheService.invalidatePattern(/^resources:category:/);
     console.log('🗑️ [useResources] deleteResource - Updating state');
     setResources(updatedResources);
     toast.success('Recurso eliminado exitosamente');

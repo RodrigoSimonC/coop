@@ -23,6 +23,7 @@ import { ResourceDetailDialog } from '@/components/dialogs/ResourceDetailDialog'
 import { QuestionDetailDialog } from '@/components/dialogs/QuestionDetailDialog';
 import { RoadmapDetailDialog } from '@/components/dialogs/RoadmapDetailDialog';
 import { AskMilestoneQuestionDialog } from '@/components/dialogs/AskMilestoneQuestionDialog';
+import { CacheStatsWidget } from '@/components/CacheStatsWidget';
 
 import { Resource, Question, Roadmap } from '@/types/learning';
 
@@ -99,10 +100,10 @@ export default function HomeApp() {
     setShowQuestionDetail(true);
   };
 
-  const handleAddAnswer = (content: string) => {
+  const handleAddAnswer = (content: string, parentAnswerId?: string) => {
     if (!selectedQuestion) return;
-    console.log('📝 [HomeApp] handleAddAnswer - Adding answer to question:', selectedQuestion.id);
-    questionsHook.addAnswer(selectedQuestion.id, content);
+    console.log('📝 [HomeApp] handleAddAnswer - Adding answer to question:', selectedQuestion.id, parentAnswerId ? `(reply to ${parentAnswerId})` : '');
+    questionsHook.addAnswer(selectedQuestion.id, content, parentAnswerId);
     console.log('✅ [HomeApp] handleAddAnswer - Answer added, React will auto-update from global state');
   };
 
@@ -306,6 +307,9 @@ export default function HomeApp() {
           }}
         />
       )}
+
+      {/* Widget de estadísticas del caché */}
+      <CacheStatsWidget />
     </div>
   );
 }

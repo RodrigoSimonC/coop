@@ -49,6 +49,7 @@ export interface Answer {
   content: string;
   createdAt: string;
   upvotes: number;
+  replies?: Answer[]; // Respuestas anidadas
 }
 
 export interface Question {
