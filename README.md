@@ -1,17 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🚀 Plataforma Colaborativa de Aprendizaje
 
-## Getting Started
+Plataforma educativa colaborativa construida con Next.js 15, React 19 y Firebase.
 
-First, run the development server:
+## ✨ Características Principales
+
+- 🔐 **Autenticación Custom** - Sistema de usuarios con username/password (sin Firebase Auth)
+- 🔄 **Tiempo Real** - Actualizaciones en vivo con Firestore onSnapshot
+- 🔔 **Notificaciones** - Sistema de menciones con @username
+- 🗺️ **Roadmaps** - Rutas de aprendizaje con hitos y recursos
+- 📚 **Recursos** - Compartir links, videos, documentos, código
+- ❓ **Preguntas** - Sistema de Q&A con respuestas anidadas
+- 🎯 **Desafíos** - Retos técnicos para roadmaps
+- 🎬 **Importar desde Video** - Crear roadmaps desde videos largos con timestamps
+
+## 🎬 Nueva Funcionalidad: Importar Roadmaps
+
+Importa roadmaps completos desde videos largos (ej. cursos de YouTube de 7+ horas) usando JSON estructurado.
+
+**Ver documentación completa:** [`docs/FORMATO_JSON.md`](docs/FORMATO_JSON.md)
+
+### Ejemplo Rápido
+
+```json
+{
+  "RoadMapTitle": "Curso Python",
+  "RoadMapDescription": "Python desde cero",
+  "categoryId": "programming",
+  "MainvideoUrl": "https://youtu.be/VIDEO_ID",
+  "hitos": [
+    {
+      "title": "Introducción",
+      "hoursSpent": 0.5,
+      "resurce": {
+        "title": "Introducción a Python",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/VIDEO_ID",
+        "TimestampInicio": "00:00:00",
+        "TimestampFin": "00:30:00"
+      }
+    }
+  ]
+}
+```
+
+El sistema crea automáticamente:
+- ✅ Roadmap completo con todos los hitos
+- ✅ Enlaces directos a cada timestamp del video
+- ✅ Duración calculada por segmento
+
+## 🚀 Getting Started
+
+### Desarrollo
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.

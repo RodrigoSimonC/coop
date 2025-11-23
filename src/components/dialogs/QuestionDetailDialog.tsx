@@ -8,6 +8,7 @@ import { Trash2, Reply } from 'lucide-react';
 import { Question, Answer } from '@/types/learning';
 import { MentionTextarea } from '@/components/MentionTextarea';
 import { MentionText } from '@/components/MentionText';
+import { getCurrentUser } from '@/lib/auth-service';
 
 interface QuestionDetailDialogProps {
   open: boolean;
@@ -182,7 +183,7 @@ export function QuestionDetailDialog({
             </div>
           </div>
         </div>
-        {onDelete && (
+        {onDelete && getCurrentUser()?.username === question.author && (
           <DialogFooter className="border-t pt-4">
             <Button
               variant="destructive"

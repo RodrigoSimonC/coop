@@ -2,19 +2,43 @@
 
 import { useState, useEffect } from 'react';
 import { storageService } from '@/lib/storage-service';
+import { firestoreService } from '@/lib/firestore-service';
 import { Roadmap, TechnicalChallenge, ChallengeSolution, ChallengeLevel, ChallengeType } from '@/types/learning';
 import { cacheService, CacheKeys } from '@/lib/cache-service';
 import { toast } from 'sonner';
+import { db } from '@/lib/firebase-config';
+import { collection, onSnapshot } from 'firebase/firestore';
 
 export function useRoadmaps(currentUser: string) {
   const [roadmaps, setRoadmaps] = useState<Roadmap[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadRoadmaps();
+    // 🔥 Listener en tiempo real de Firestore
+    const unsubscribe = onSnapshot(
+      collection(db, 'roadmaps'),
+      (snapshot) => {
+        const data = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })) as Roadmap[];
+        console.log('🔄 [useRoadmaps] Real-time update -', data.length, 'roadmaps');
+        setRoadmaps(data);
+        storageService.setRoadmaps(data);
+        setLoading(false);
+      },
+      (error) => {
+        console.error('❌ Error in roadmaps listener:', error);
+        setLoading(false);
+      }
+    );
+
+    // Cleanup al desmontar
+    return () => unsubscribe();
   }, []);
 
-  const loadRoadmaps = () => {
-    setRoadmaps(storageService.getRoadmaps());
+  // Helper para guardar un roadmap modificado
+  const saveRoadmap = (roadmap: Roadmap) => {
+    firestoreService.saveRoadmap(roadmap).catch(error => {
+      console.error('❌ Error saving roadmap:', error);
+    });
   };
 
   const createRoadmap = (data: {
@@ -27,7 +51,24 @@ export function useRoadmaps(currentUser: string) {
     goals: string;
     tags: string;
     isPublic: boolean;
-  }) => {
+  } | Roadmap) => {
+    // Si es un roadmap completo (importado), usarlo directamente
+    if ('milestones' in data && 'author' in data) {
+      const roadmap = data as Roadmap;
+      
+      // ✅ Guardar directamente en Firestore
+      firestoreService.saveRoadmap(roadmap).then(() => {
+        console.log('✅ Roadmap imported and saved to Firestore:', roadmap.id);
+        toast.success('Roadmap importado exitosamente');
+      }).catch(error => {
+        console.error('❌ Error saving imported roadmap to Firestore:', error);
+        toast.error('Error al guardar roadmap en Firestore');
+      });
+      
+      return true;
+    }
+
+    // Si es data de formulario, construir el roadmap
     if (!data.title || !data.categoryId) {
       toast.error('Por favor completa los campos requeridos');
       return false;
@@ -50,27 +91,27 @@ export function useRoadmaps(currentUser: string) {
     };
 
     const updatedRoadmaps = [...roadmaps, roadmap];
+    
+    // ✅ Guardar directamente en Firestore
+    firestoreService.saveRoadmap(roadmap).then(() => {
+      console.log('✅ Roadmap saved to Firestore:', roadmap.id);
+    }).catch(error => {
+      console.error('❌ Error saving roadmap to Firestore:', error);
+      toast.error('Error al guardar roadmap en Firestore');
+    });
+    
     setRoadmaps(updatedRoadmaps);
-    storageService.saveRoadmaps(updatedRoadmaps);
+    storageService.setRoadmaps(updatedRoadmaps); // Solo cache
     toast.success('Roadmap creado exitosamente');
     return true;
   };
 
+  // ⚠️ DEPRECATED: Usar useUserProgress hook en su lugar
+  // Este método ahora es global y afecta a todos los usuarios
+  // Se mantiene por compatibilidad pero NO debe usarse
   const toggleMilestone = (roadmapId: string, milestoneId: string) => {
-    const updatedRoadmaps = roadmaps.map(r => {
-      if (r.id === roadmapId) {
-        const existingMilestones = r.milestones || [];
-        const updatedMilestones = existingMilestones.map(m =>
-          m.id === milestoneId ? { ...m, completed: !m.completed } : m
-        );
-        return { ...r, milestones: updatedMilestones };
-      }
-      return r;
-    });
-    setRoadmaps(updatedRoadmaps);
-    storageService.saveRoadmaps(updatedRoadmaps);
-    console.log('✅ [useRoadmaps] toggleMilestone - Updated state');
-    toast.success('Progreso actualizado');
+    console.warn('⚠️ toggleMilestone está deprecated. Usar useUserProgress hook.');
+    toast.error('Esta acción está deshabilitada. El progreso ahora es individual por usuario.');
   };
 
   const addMilestone = (roadmapId: string, milestoneData: {
@@ -98,7 +139,9 @@ export function useRoadmaps(currentUser: string) {
       return r;
     });
     setRoadmaps(updatedRoadmaps);
-    storageService.saveRoadmaps(updatedRoadmaps);
+    storageService.setRoadmaps(updatedRoadmaps); // Solo cache
+    const updatedRoadmap = updatedRoadmaps.find(r => r.id === roadmapId);
+    if (updatedRoadmap) saveRoadmap(updatedRoadmap);
     cacheService.invalidate(CacheKeys.ROADMAPS);
     cacheService.invalidatePattern(/^roadmaps:/);
     console.log('✅ [useRoadmaps] addMilestone - Updated state');
@@ -138,7 +181,9 @@ export function useRoadmaps(currentUser: string) {
       return r;
     });
     setRoadmaps(updatedRoadmaps);
-    storageService.saveRoadmaps(updatedRoadmaps);
+    storageService.setRoadmaps(updatedRoadmaps); // Solo cache
+    const updatedRoadmap = updatedRoadmaps.find(r => r.id === roadmapId);
+    if (updatedRoadmap) saveRoadmap(updatedRoadmap);
     cacheService.invalidate(CacheKeys.ROADMAPS);
     cacheService.invalidatePattern(/^roadmaps:/);
     toast.success('Hito actualizado exitosamente');
@@ -155,16 +200,31 @@ export function useRoadmaps(currentUser: string) {
       return r;
     });
     setRoadmaps(updatedRoadmaps);
-    storageService.saveRoadmaps(updatedRoadmaps);
+    storageService.setRoadmaps(updatedRoadmaps); // Solo cache
+    const updatedRoadmap = updatedRoadmaps.find(r => r.id === roadmapId);
+    if (updatedRoadmap) saveRoadmap(updatedRoadmap);
     cacheService.invalidate(CacheKeys.ROADMAPS);
     cacheService.invalidatePattern(/^roadmaps:/);
     toast.success('Hito eliminado');
   };
 
   const deleteRoadmap = (roadmapId: string) => {
+    const roadmap = roadmaps.find(r => r.id === roadmapId);
+    const currentUser = firestoreService.getCurrentUser();
+    
+    if (!roadmap) {
+      toast.error('Roadmap no encontrado');
+      return;
+    }
+    
+    if (roadmap.author !== currentUser) {
+      toast.error('Solo el creador puede eliminar este roadmap');
+      return;
+    }
+    
     const updatedRoadmaps = roadmaps.filter(r => r.id !== roadmapId);
     setRoadmaps(updatedRoadmaps);
-    storageService.saveRoadmaps(updatedRoadmaps);
+    storageService.deleteRoadmap(roadmapId); // ✅ Ahora SÍ borra de Firestore
     toast.success('Roadmap eliminado exitosamente');
   };
 
@@ -225,7 +285,9 @@ export function useRoadmaps(currentUser: string) {
     });
 
     setRoadmaps(updatedRoadmaps);
-    storageService.saveRoadmaps(updatedRoadmaps);
+    storageService.setRoadmaps(updatedRoadmaps); // Solo cache
+    const updatedRoadmap = updatedRoadmaps.find(r => r.id === roadmapId);
+    if (updatedRoadmap) saveRoadmap(updatedRoadmap);
     cacheService.invalidate(CacheKeys.ROADMAPS);
     cacheService.invalidatePattern(/^roadmaps:/);
     toast.success('Desafío técnico creado exitosamente');
@@ -277,7 +339,9 @@ export function useRoadmaps(currentUser: string) {
     });
 
     setRoadmaps(updatedRoadmaps);
-    storageService.saveRoadmaps(updatedRoadmaps);
+    storageService.setRoadmaps(updatedRoadmaps); // Solo cache
+    const updatedRoadmap = updatedRoadmaps.find(r => r.id === roadmapId);
+    if (updatedRoadmap) saveRoadmap(updatedRoadmap);
     cacheService.invalidate(CacheKeys.ROADMAPS);
     cacheService.invalidatePattern(/^roadmaps:/);
     toast.success('¡Solución enviada! El equipo podrá revisarla pronto');
@@ -312,7 +376,9 @@ export function useRoadmaps(currentUser: string) {
     });
 
     setRoadmaps(updatedRoadmaps);
-    storageService.saveRoadmaps(updatedRoadmaps);
+    storageService.setRoadmaps(updatedRoadmaps); // Solo cache
+    const updatedRoadmap = updatedRoadmaps.find(r => r.id === roadmapId);
+    if (updatedRoadmap) saveRoadmap(updatedRoadmap);
     cacheService.invalidate(CacheKeys.ROADMAPS);
     cacheService.invalidatePattern(/^roadmaps:/);
     toast.success(`Solución calificada con ${rating} estrella${rating !== 1 ? 's' : ''}`);
@@ -347,7 +413,9 @@ export function useRoadmaps(currentUser: string) {
     });
 
     setRoadmaps(updatedRoadmaps);
-    storageService.saveRoadmaps(updatedRoadmaps);
+    storageService.setRoadmaps(updatedRoadmaps); // Solo cache
+    const updatedRoadmap = updatedRoadmaps.find(r => r.id === roadmapId);
+    if (updatedRoadmap) saveRoadmap(updatedRoadmap);
     cacheService.invalidate(CacheKeys.ROADMAPS);
     cacheService.invalidatePattern(/^roadmaps:/);
     toast.success('Comentario de revisión agregado');
@@ -398,13 +466,28 @@ export function useRoadmaps(currentUser: string) {
     });
 
     setRoadmaps(updatedRoadmaps);
-    storageService.saveRoadmaps(updatedRoadmaps);
+    storageService.setRoadmaps(updatedRoadmaps); // Solo cache
+    const updatedRoadmap = updatedRoadmaps.find(r => r.id === roadmapId);
+    if (updatedRoadmap) saveRoadmap(updatedRoadmap);
     cacheService.invalidate(CacheKeys.ROADMAPS);
     cacheService.invalidatePattern(/^roadmaps:/);
     toast.success('Desafío actualizado exitosamente');
   };
 
   const deleteChallenge = (roadmapId: string, milestoneId: string) => {
+    const roadmap = roadmaps.find(r => r.id === roadmapId);
+    const currentUser = firestoreService.getCurrentUser();
+    
+    if (!roadmap) {
+      toast.error('Roadmap no encontrado');
+      return;
+    }
+    
+    if (roadmap.author !== currentUser) {
+      toast.error('Solo el creador del roadmap puede eliminar desafíos');
+      return;
+    }
+    
     const updatedRoadmaps = roadmaps.map(roadmap => {
       if (roadmap.id !== roadmapId) return roadmap;
       return {
@@ -417,7 +500,9 @@ export function useRoadmaps(currentUser: string) {
     });
 
     setRoadmaps(updatedRoadmaps);
-    storageService.saveRoadmaps(updatedRoadmaps);
+    storageService.setRoadmaps(updatedRoadmaps); // Solo cache
+    const updatedRoadmap = updatedRoadmaps.find(r => r.id === roadmapId);
+    if (updatedRoadmap) saveRoadmap(updatedRoadmap);
     cacheService.invalidate(CacheKeys.ROADMAPS);
     cacheService.invalidatePattern(/^roadmaps:/);
     toast.success('Desafío eliminado');
@@ -455,7 +540,9 @@ export function useRoadmaps(currentUser: string) {
       return r;
     });
     setRoadmaps(updatedRoadmaps);
-    storageService.saveRoadmaps(updatedRoadmaps);
+    storageService.setRoadmaps(updatedRoadmaps); // Solo cache
+    const updatedRoadmap = updatedRoadmaps.find(r => r.id === roadmapId);
+    if (updatedRoadmap) saveRoadmap(updatedRoadmap);
     cacheService.invalidate(CacheKeys.ROADMAPS);
     cacheService.invalidatePattern(/^roadmaps:/);
     toast.success('Roadmap actualizado exitosamente');
@@ -464,6 +551,7 @@ export function useRoadmaps(currentUser: string) {
 
   return {
     roadmaps,
+    loading,
     createRoadmap,
     updateRoadmap,
     toggleMilestone,
@@ -472,7 +560,6 @@ export function useRoadmaps(currentUser: string) {
     deleteMilestone,
     deleteRoadmap,
     filterRoadmaps,
-    loadRoadmaps,
     createChallenge,
     updateChallenge,
     deleteChallenge,
@@ -481,3 +568,5 @@ export function useRoadmaps(currentUser: string) {
     reviewSolution,
   };
 }
+
+

@@ -2,9 +2,40 @@
  * Utilidades para sistema de menciones @usuario
  */
 
+import { db } from '@/lib/firebase-config';
+import { collection, getDocs } from 'firebase/firestore';
+
 export interface Mention {
   username: string;
   position: number;
+}
+
+// Cache de usuarios para evitar múltiples llamadas a Firestore
+let cachedUsers: string[] = [];
+let lastFetch = 0;
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutos
+
+/**
+ * Obtener todos los usuarios desde Firestore
+ */
+async function fetchUsers(): Promise<string[]> {
+  const now = Date.now();
+  
+  // Usar cache si es reciente
+  if (cachedUsers.length > 0 && now - lastFetch < CACHE_DURATION) {
+    return cachedUsers;
+  }
+
+  try {
+    const usersRef = collection(db, 'users');
+    const snapshot = await getDocs(usersRef);
+    cachedUsers = snapshot.docs.map(doc => doc.data().username);
+    lastFetch = now;
+    return cachedUsers;
+  } catch (error) {
+    console.error('Error fetching users:', error);
+    return cachedUsers; // Devolver cache anterior si hay error
+  }
 }
 
 /**
@@ -35,21 +66,11 @@ export function highlightMentions(text: string): string {
 }
 
 /**
- * Validar si un usuario existe (mock - en prod sería una API call)
+ * Validar si un usuario existe
  */
-export function isValidUser(username: string): boolean {
-  const validUsers = [
-    'Usuario Demo',
-    'Juan',
-    'Ana',
-    'Pedro',
-    'Maria',
-    'Carlos',
-    'Sofia',
-    'Admin',
-  ];
-  
-  return validUsers.some(
+export async function isValidUser(username: string): Promise<boolean> {
+  const users = await fetchUsers();
+  return users.some(
     user => user.toLowerCase() === username.toLowerCase()
   );
 }
@@ -57,17 +78,8 @@ export function isValidUser(username: string): boolean {
 /**
  * Obtener sugerencias de usuarios para autocompletado
  */
-export function getUserSuggestions(query: string): string[] {
-  const allUsers = [
-    'Usuario Demo',
-    'Juan',
-    'Ana',
-    'Pedro',
-    'Maria',
-    'Carlos',
-    'Sofia',
-    'Admin',
-  ];
+export async function getUserSuggestions(query: string): Promise<string[]> {
+  const allUsers = await fetchUsers();
 
   if (!query) return allUsers;
 

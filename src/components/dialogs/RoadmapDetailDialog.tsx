@@ -4,17 +4,24 @@ import { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Trash2, Plus, Clock, Target, BookOpen, ExternalLink, MessageSquare, Eye, Trophy, Zap, Edit, Edit2 } from 'lucide-react';
+import { Trash2, Plus, Clock, Target, BookOpen, ExternalLink, MessageSquare, Eye, Trophy, Zap, Edit, Edit2, Play, MessageCircle } from 'lucide-react';
 import { Roadmap, RoadmapResource, TechnicalChallenge } from '@/types/learning';
 import { AddMilestoneDialog } from './AddMilestoneDialog';
 import { CreateChallengeDialog } from './CreateChallengeDialog';
 import { ChallengeDetailDialog } from './ChallengeDetailDialog';
+import { getCurrentUser } from '@/lib/auth-service';
+import { addTimestampToYouTubeUrl, formatVideoDuration, isYouTubeUrl } from '@/lib/video-utils';
+import { useUserProgress } from '@/hooks/useUserProgress';
+import { useRoadmapFollowers } from '@/hooks/useRoadmapFollowers';
+import { Users } from 'lucide-react';
+import { CommentsSection } from '@/components/learning/CommentsSection';
+import { CommentsButton } from '@/components/learning/CommentsButton';
 
 interface RoadmapDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   roadmap: Roadmap | null;
-  onToggleMilestone: (milestoneId: string) => void;
+  onToggleMilestone?: (milestoneId: string) => void; // Ahora es opcional, se usa el hook
   onAddMilestone?: (milestone: {
     title: string;
     description: string;
@@ -60,8 +67,34 @@ export function RoadmapDetailDialog({
   const [selectedMilestoneForChallenge, setSelectedMilestoneForChallenge] = useState<string | null>(null);
   const [selectedChallenge, setSelectedChallenge] = useState<{milestoneId: string, challenge: TechnicalChallenge} | null>(null);
   const [editingChallenge, setEditingChallenge] = useState<{milestoneId: string, challenge: TechnicalChallenge} | null>(null);
+  const [openComments, setOpenComments] = useState<{[key: string]: boolean}>({});
+
+  // 🔥 Hook de progreso individual del usuario
+  const currentUser = getCurrentUser();
+  const totalMilestones = (roadmap?.milestones || []).length;
+  
+  const userProgress = useUserProgress(
+    currentUser?.id || null,
+    roadmap?.id || null
+  );
+
+  // 🔥 Hook de seguidores con progreso
+  const roadmapFollowers = useRoadmapFollowers(
+    currentUser?.id || null,
+    roadmap?.id || null,
+    totalMilestones
+  );
 
   if (!roadmap) return null;
+
+  const handleToggleFollow = async () => {
+    if (!currentUser) {
+      console.log('❌ No hay usuario logueado');
+      return;
+    }
+    console.log('🔄 Toggle follow:', { userId: currentUser.id, username: currentUser.username, roadmapId: roadmap.id, isCurrentlyFollowing: roadmapFollowers.isFollowing });
+    await roadmapFollowers.toggleFollow(currentUser.username);
+  };
 
   // Valores por defecto para roadmaps antiguos
   const milestones = roadmap.milestones || [];
@@ -81,9 +114,12 @@ export function RoadmapDetailDialog({
       ? (roadmap.tags as string).split(',').map((t: string) => t.trim()).filter(Boolean)
       : []);
 
-  const completedMilestones = milestones.filter(m => m.completed).length;
+  // 🔥 Usar progreso del usuario en lugar de roadmap.milestones[].completed
+  const completedMilestones = userProgress.getCompletedCount();
   const totalHours = milestones.reduce((sum, m) => sum + (m.estimatedHours || 0), 0);
-  const completedHours = milestones.filter(m => m.completed).reduce((sum, m) => sum + (m.estimatedHours || 0), 0);
+  const completedHours = milestones
+    .filter(m => userProgress.isCompleted(m.id))
+    .reduce((sum, m) => sum + (m.estimatedHours || 0), 0);
 
   return (
     <>
@@ -95,7 +131,7 @@ export function RoadmapDetailDialog({
                 <DialogTitle className="text-2xl">{roadmap.title}</DialogTitle>
                 <DialogDescription className="mt-2">{roadmap.description}</DialogDescription>
               </div>
-              {onEditRoadmap && (
+              {onEditRoadmap && getCurrentUser()?.username === roadmap.author && (
                 <Button variant="outline" size="sm" onClick={onEditRoadmap}>
                   <Edit className="w-4 h-4 mr-2" />
                   Editar Roadmap
@@ -110,7 +146,7 @@ export function RoadmapDetailDialog({
               <div className="p-3 border rounded-lg">
                 <div className="flex items-center gap-2 text-muted-foreground mb-1">
                   <Target className="w-4 h-4" />
-                  <span className="text-xs">Progreso</span>
+                  <span className="text-xs">Tu Progreso</span>
                 </div>
                 <p className="text-2xl font-bold">{completedMilestones}/{milestones.length}</p>
               </div>
@@ -133,6 +169,65 @@ export function RoadmapDetailDialog({
                 </div>
               )}
             </div>
+
+            {/* Botón de Seguir/Dejar de Seguir */}
+            <div className="flex justify-end">
+              <Button
+                variant={roadmapFollowers.isFollowing ? "outline" : "default"}
+                onClick={handleToggleFollow}
+                disabled={!currentUser}
+              >
+                {roadmapFollowers.isFollowing ? 'Dejar de Seguir' : 'Seguir Roadmap'}
+              </Button>
+            </div>
+
+            {/* Seguidores con Progreso */}
+            {roadmapFollowers.followersWithProgress.length > 0 && (
+              <div className="border rounded-lg p-4 bg-muted/30">
+                <h4 className="font-semibold mb-3 flex items-center gap-2">
+                  <Users className="w-4 h-4" />
+                  Seguidores ({roadmapFollowers.followersCount})
+                </h4>
+                <div className="space-y-2">
+                  {roadmapFollowers.followersWithProgress.map((follower) => (
+                    <div
+                      key={follower.userId}
+                      className={`flex items-center justify-between p-2 rounded-md ${
+                        follower.userId === currentUser?.id
+                          ? 'bg-primary/10 border border-primary/30'
+                          : 'bg-background/50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 flex-1">
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-white font-bold text-sm">
+                          {follower.username[0].toUpperCase()}
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-medium text-sm">{follower.username}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {follower.completedCount}/{follower.totalMilestones} completados ({follower.percentage}%)
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge 
+                          variant={follower.percentage === 100 ? "default" : "outline"}
+                          className={
+                            follower.percentage === 100 
+                              ? "bg-green-500" 
+                              : follower.percentage >= 50 
+                              ? "border-blue-500 text-blue-600"
+                              : "border-gray-400"
+                          }
+                        >
+                          {follower.percentage}%
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Prerequisites */}
             {prerequisites.length > 0 && (
@@ -180,7 +275,7 @@ export function RoadmapDetailDialog({
             <div className="border-t pt-4">
               <div className="flex items-center justify-between mb-6">
                 <h4 className="font-semibold text-lg">Ruta de Aprendizaje ({milestones.length} Hitos)</h4>
-                {onAddMilestone && (
+                {onAddMilestone && getCurrentUser()?.username === roadmap.author && (
                   <Button size="sm" variant="outline" onClick={() => setShowAddMilestone(true)}>
                     <Plus className="w-4 h-4 mr-2" />
                     Agregar Hito
@@ -202,26 +297,26 @@ export function RoadmapDetailDialog({
                       <div className={`
                         w-12 h-12 rounded-full border-4 flex items-center justify-center font-bold text-lg
                         transition-all duration-300
-                        ${milestone.completed 
+                        ${userProgress.isCompleted(milestone.id)
                           ? 'bg-primary text-primary-foreground border-primary shadow-lg scale-110' 
                           : 'bg-background border-border hover:border-primary/50'
                         }
                       `}>
-                        {milestone.completed ? '✓' : index + 1}
+                        {userProgress.isCompleted(milestone.id) ? '✓' : index + 1}
                       </div>
                       <input
                         type="checkbox"
-                        checked={milestone.completed}
-                        onChange={() => onToggleMilestone(milestone.id)}
+                        checked={userProgress.isCompleted(milestone.id)}
+                        onChange={() => userProgress.toggleMilestone(milestone.id)}
                         className="cursor-pointer w-5 h-5"
-                        title={milestone.completed ? 'Marcar como pendiente' : 'Marcar como completado'}
+                        title={userProgress.isCompleted(milestone.id) ? 'Marcar como pendiente' : 'Marcar como completado'}
                       />
                     </div>
 
                     {/* Contenido del milestone */}
                     <div className={`
                       flex-1 border rounded-xl p-5 transition-all duration-300
-                      ${milestone.completed 
+                      ${userProgress.isCompleted(milestone.id)
                         ? 'bg-primary/5 border-primary/30 shadow-md' 
                         : 'bg-card hover:shadow-lg hover:border-primary/20'
                       }
@@ -267,24 +362,35 @@ export function RoadmapDetailDialog({
                                   </Badge>
                                 )}
                               </Button>
-                            ) : onCreateChallenge && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-2 border-dashed"
-                                onClick={() => {
-                                  setSelectedMilestoneForChallenge(milestone.id);
-                                  setShowCreateChallenge(true);
-                                }}
-                              >
-                                <Zap className="w-3.5 h-3.5" />
-                                Crear Desafío
-                              </Button>
+                            ) : (
+                              onCreateChallenge && getCurrentUser()?.username === roadmap.author && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="gap-2 border-dashed"
+                                  onClick={() => {
+                                    setSelectedMilestoneForChallenge(milestone.id);
+                                    setShowCreateChallenge(true);
+                                  }}
+                                >
+                                  <Zap className="w-3.5 h-3.5" />
+                                  Crear Desafío
+                                </Button>
+                              )
                             )}
+                            <CommentsButton
+                              roadmapId={roadmap.id}
+                              milestoneId={milestone.id}
+                              isOpen={openComments[milestone.id] || false}
+                              onClick={() => setOpenComments(prev => ({
+                                ...prev,
+                                [milestone.id]: !prev[milestone.id]
+                              }))}
+                            />
                           </div>
                         </div>
                         <div className="flex gap-2 flex-shrink-0 items-start">
-                          {milestone.completed && (
+                          {userProgress.isCompleted(milestone.id) && (
                             <Badge className="bg-green-500/10 text-green-600 border-green-500/20">
                               Completado
                             </Badge>
@@ -295,7 +401,7 @@ export function RoadmapDetailDialog({
                               {milestone.estimatedHours}h
                             </Badge>
                           )}
-                          {onEditMilestone && (
+                          {onEditMilestone && getCurrentUser()?.username === roadmap.author && (
                             <Button
                               size="icon"
                               variant="ghost"
@@ -305,7 +411,7 @@ export function RoadmapDetailDialog({
                               <Edit2 className="w-3.5 h-3.5" />
                             </Button>
                           )}
-                          {onDeleteMilestone && (
+                          {onDeleteMilestone && getCurrentUser()?.username === roadmap.author && (
                             <Button
                               size="icon"
                               variant="ghost"
@@ -356,34 +462,72 @@ export function RoadmapDetailDialog({
                             Recursos de Estudio ({milestone.resources.length})
                           </p>
                           <div className="space-y-2">
-                            {milestone.resources.map((resource) => (
-                              <div 
-                                key={resource.id} 
-                                className="flex items-center gap-3 p-2 rounded-md hover:bg-background/50 transition-colors"
-                              >
-                                <Badge 
-                                  variant="outline" 
-                                  className="text-xs min-w-[90px] justify-center"
+                            {milestone.resources.map((resource) => {
+                              const isVideo = resource.type === 'video' && isYouTubeUrl(resource.url || '');
+                              const videoUrl = resource.url && resource.videoTimestamp 
+                                ? addTimestampToYouTubeUrl(resource.url, resource.videoTimestamp)
+                                : resource.url;
+                              
+                              return (
+                                <div 
+                                  key={resource.id} 
+                                  className="flex items-start gap-3 p-2 rounded-md hover:bg-background/50 transition-colors"
                                 >
-                                  {resource.type}
-                                </Badge>
-                                {resource.url ? (
-                                  <a 
-                                    href={resource.url} 
-                                    target="_blank" 
-                                    rel="noopener noreferrer"
-                                    className="text-sm text-primary hover:underline flex items-center gap-2 font-medium"
+                                  <Badge 
+                                    variant="outline" 
+                                    className="text-xs min-w-[90px] justify-center flex-shrink-0"
                                   >
-                                    {resource.title}
-                                    <ExternalLink className="w-3.5 h-3.5" />
-                                  </a>
-                                ) : (
-                                  <span className="text-sm font-medium">{resource.title}</span>
-                                )}
-                              </div>
-                            ))}
+                                    {resource.type}
+                                  </Badge>
+                                  <div className="flex-1 min-w-0">
+                                    {resource.url ? (
+                                      <a 
+                                        href={videoUrl} 
+                                        target="_blank" 
+                                        rel="noopener noreferrer"
+                                        className="text-sm text-primary hover:underline flex items-center gap-2 font-medium"
+                                      >
+                                        {isVideo && resource.videoTimestamp && (
+                                          <Play className="w-3.5 h-3.5 flex-shrink-0" />
+                                        )}
+                                        {resource.title}
+                                        <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" />
+                                      </a>
+                                    ) : (
+                                      <span className="text-sm font-medium">{resource.title}</span>
+                                    )}
+                                    {resource.videoTimestamp && (
+                                      <div className="flex items-center gap-2 mt-1">
+                                        <Badge variant="secondary" className="text-xs">
+                                          <Clock className="w-3 h-3 mr-1" />
+                                          {formatVideoDuration(resource.videoTimestamp, resource.videoEndTimestamp)}
+                                        </Badge>
+                                        {resource.isVideoSegment && (
+                                          <span className="text-xs text-muted-foreground">
+                                            • Segmento de video
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+                                    {resource.description && (
+                                      <p className="text-xs text-muted-foreground mt-1">
+                                        {resource.description}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
                         </div>
+                      )}
+
+                      {/* Sección de Comentarios */}
+                      {openComments[milestone.id] && (
+                        <CommentsSection 
+                          roadmapId={roadmap.id} 
+                          milestoneId={milestone.id}
+                        />
                       )}
                     </div>
                   </div>
@@ -414,7 +558,7 @@ export function RoadmapDetailDialog({
             </div>
           </div>
 
-          {onDelete && (
+          {onDelete && getCurrentUser()?.username === roadmap.author && (
             <DialogFooter className="border-t pt-4">
               <Button
                 variant="destructive"
@@ -469,6 +613,7 @@ export function RoadmapDetailDialog({
           open={!!selectedChallenge}
           onOpenChange={(open) => !open && setSelectedChallenge(null)}
           challenge={selectedChallenge.challenge}
+          creatorUsername={roadmap.author}
           onEdit={onUpdateChallenge ? () => {
             setEditingChallenge(selectedChallenge);
             setSelectedChallenge(null);

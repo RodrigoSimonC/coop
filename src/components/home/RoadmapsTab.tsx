@@ -3,11 +3,15 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, Map } from 'lucide-react';
+import { Search, Map, FileJson } from 'lucide-react';
 import RoadmapCard from '@/components/learning/RoadmapCard';
 import { CreateRoadmapDialog } from '@/components/dialogs/CreateRoadmapDialog';
+import ImportRoadmapDialog from '@/components/dialogs/ImportRoadmapDialog';
 import { Category, SubCategory, Roadmap } from '@/types/learning';
 import { toast } from 'sonner';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { getCurrentUser } from '@/lib/auth-service';
 
 interface RoadmapsTabProps {
   categories: Category[];
@@ -32,6 +36,13 @@ export function RoadmapsTab({
   onCreateRoadmap,
   onViewRoadmap,
 }: RoadmapsTabProps) {
+  const [showImportDialog, setShowImportDialog] = useState(false);
+  const currentUser = getCurrentUser();
+
+  const handleImportRoadmap = (roadmap: Roadmap) => {
+    onCreateRoadmap(roadmap);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row gap-4">
@@ -59,12 +70,30 @@ export function RoadmapsTab({
             </SelectContent>
           </Select>
         </div>
-        <CreateRoadmapDialog
-          categories={categories}
-          subCategories={subCategories}
-          onCreateRoadmap={onCreateRoadmap}
-        />
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setShowImportDialog(true)}
+          >
+            <FileJson className="w-4 h-4 mr-2" />
+            Importar JSON
+          </Button>
+          <CreateRoadmapDialog
+            categories={categories}
+            subCategories={subCategories}
+            onCreateRoadmap={onCreateRoadmap}
+          />
+        </div>
       </div>
+
+      <ImportRoadmapDialog
+        isOpen={showImportDialog}
+        onClose={() => setShowImportDialog(false)}
+        onImport={handleImportRoadmap}
+        categories={categories}
+        subCategories={subCategories}
+        currentUser={currentUser?.username || 'demo'}
+      />
 
       <div className="grid gap-4 md:grid-cols-2">
         {filteredRoadmaps.map(roadmap => (

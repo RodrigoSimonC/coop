@@ -15,6 +15,7 @@ import {
   MessageSquare, ChevronDown, ChevronUp, Trash2, Edit
 } from 'lucide-react';
 import { TechnicalChallenge, ChallengeSolution, ChallengeLevel } from '@/types/learning';
+import { getCurrentUser } from '@/lib/auth-service';
 
 interface ChallengeDetailDialogProps {
   open: boolean;
@@ -32,6 +33,7 @@ interface ChallengeDetailDialogProps {
   onReviewSolution: (solutionId: string, comments: string) => void;
   onEdit?: () => void;
   onDelete?: () => void;
+  creatorUsername: string; // Username del creador del roadmap
 }
 
 export function ChallengeDetailDialog({
@@ -43,6 +45,7 @@ export function ChallengeDetailDialog({
   onReviewSolution,
   onEdit,
   onDelete,
+  creatorUsername,
 }: ChallengeDetailDialogProps) {
   const [showSolutions, setShowSolutions] = useState(false);
   const [submitForm, setSubmitForm] = useState({
@@ -114,13 +117,13 @@ export function ChallengeDetailDialog({
               {challenge.title}
             </DialogTitle>
             <div className="flex gap-2">
-              {onEdit && (
+              {onEdit && getCurrentUser()?.username === creatorUsername && (
                 <Button variant="outline" size="sm" onClick={onEdit}>
                   <Edit className="w-4 h-4 mr-2" />
                   Editar
                 </Button>
               )}
-              {onDelete && (
+              {onDelete && getCurrentUser()?.username === creatorUsername && (
                 <Button 
                   variant="destructive" 
                   size="sm" 

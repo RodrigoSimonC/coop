@@ -36,16 +36,17 @@ export function MentionTextarea({
     const mention = getLastMention(value, cursorPosition);
 
     if (mention) {
-      const userSuggestions = getUserSuggestions(mention.query);
-      
-      if (userSuggestions.length > 0) {
-        setSuggestions(userSuggestions);
-        setMentionQuery(mention.query);
-        setShowSuggestions(true);
-        setSelectedIndex(0);
-      } else {
-        setShowSuggestions(false);
-      }
+      // Obtener sugerencias de forma asíncrona
+      getUserSuggestions(mention.query).then(userSuggestions => {
+        if (userSuggestions.length > 0) {
+          setSuggestions(userSuggestions);
+          setMentionQuery(mention.query);
+          setShowSuggestions(true);
+          setSelectedIndex(0);
+        } else {
+          setShowSuggestions(false);
+        }
+      });
     } else {
       setShowSuggestions(false);
     }

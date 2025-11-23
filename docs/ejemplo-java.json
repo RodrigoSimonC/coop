@@ -1,0 +1,82 @@
+{
+  "RoadMapTitle": "Curso Java Completo - De Cero a Experto",
+  "RoadMapDescription": "Aprende Java desde fundamentos hasta Spring Boot con proyectos prácticos",
+  "categoryId": "programming",
+  "subCategoryId": null,
+  "weekDuration": "8",
+  "MainvideoUrl": "https://youtu.be/W86KTBSiX2o",
+  "hitos": [
+    {
+      "title": "Bucle for",
+      "hoursSpent": 0.18,
+      "resurce": {
+        "title": "Bucle for",
+        "description": "Aprende a usar bucles for en Java",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/W86KTBSiX2o",
+        "TimestampInicio": "02:16:14",
+        "TimestampFin": "02:27:26"
+      }
+    },
+    {
+      "title": "while",
+      "hoursSpent": 0.08,
+      "resurce": {
+        "title": "while",
+        "description": "Bucles while en Java",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/W86KTBSiX2o",
+        "TimestampInicio": "02:27:26",
+        "TimestampFin": "02:32:39"
+      }
+    },
+    {
+      "title": "do while",
+      "hoursSpent": 0.06,
+      "resurce": {
+        "title": "do while",
+        "description": "Bucles do-while en Java",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/W86KTBSiX2o",
+        "TimestampInicio": "02:32:39",
+        "TimestampFin": "02:36:11"
+      }
+    },
+    {
+      "title": "POO Programación orientada a objetos",
+      "hoursSpent": 0.08,
+      "resurce": {
+        "title": "POO Programación orientada a objetos",
+        "description": "Introducción a POO en Java",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/W86KTBSiX2o",
+        "TimestampInicio": "03:26:02",
+        "TimestampFin": "03:30:53"
+      }
+    },
+    {
+      "title": "Clases, atributos y métodos",
+      "hoursSpent": 0.35,
+      "resurce": {
+        "title": "Clases, atributos y métodos",
+        "description": "Fundamentos de clases en Java",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/W86KTBSiX2o",
+        "TimestampInicio": "03:30:53",
+        "TimestampFin": "03:51:58"
+      }
+    },
+    {
+      "title": "Herencia",
+      "hoursSpent": 0.17,
+      "resurce": {
+        "title": "Herencia",
+        "description": "Herencia en Java",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/W86KTBSiX2o",
+        "TimestampInicio": "04:20:17",
+        "TimestampFin": "04:30:37"
+      }
+    }
+  ]
+}

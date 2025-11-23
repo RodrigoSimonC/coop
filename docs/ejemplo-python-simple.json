@@ -1,0 +1,82 @@
+{
+  "RoadMapTitle": "Python Básico - Primeros Pasos",
+  "RoadMapDescription": "Aprende los fundamentos de Python con este curso introductorio",
+  "categoryId": "programming",
+  "subCategoryId": null,
+  "weekDuration": "2",
+  "MainvideoUrl": "https://youtu.be/8DvywoWv6gI",
+  "hitos": [
+    {
+      "title": "Introducción a Python",
+      "hoursSpent": 0.5,
+      "resurce": {
+        "title": "Introducción a Python",
+        "description": "¿Qué es Python y para qué sirve?",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/8DvywoWv6gI",
+        "TimestampInicio": "00:00:00",
+        "TimestampFin": "00:30:00"
+      }
+    },
+    {
+      "title": "Variables y tipos de datos",
+      "hoursSpent": 0.5,
+      "resurce": {
+        "title": "Variables y tipos de datos",
+        "description": "Aprende sobre strings, números, booleanos",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/8DvywoWv6gI",
+        "TimestampInicio": "00:30:00",
+        "TimestampFin": "01:00:00"
+      }
+    },
+    {
+      "title": "Listas y diccionarios",
+      "hoursSpent": 0.75,
+      "resurce": {
+        "title": "Listas y diccionarios",
+        "description": "Estructuras de datos en Python",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/8DvywoWv6gI",
+        "TimestampInicio": "01:00:00",
+        "TimestampFin": "01:45:00"
+      }
+    },
+    {
+      "title": "Condicionales if-else",
+      "hoursSpent": 0.5,
+      "resurce": {
+        "title": "Condicionales if-else",
+        "description": "Control de flujo con if, elif, else",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/8DvywoWv6gI",
+        "TimestampInicio": "01:45:00",
+        "TimestampFin": "02:15:00"
+      }
+    },
+    {
+      "title": "Bucles for y while",
+      "hoursSpent": 0.66,
+      "resurce": {
+        "title": "Bucles for y while",
+        "description": "Iteración y ciclos en Python",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/8DvywoWv6gI",
+        "TimestampInicio": "02:15:00",
+        "TimestampFin": "02:55:00"
+      }
+    },
+    {
+      "title": "Funciones básicas",
+      "hoursSpent": 0.83,
+      "resurce": {
+        "title": "Funciones básicas",
+        "description": "Definir y llamar funciones, parámetros",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/8DvywoWv6gI",
+        "TimestampInicio": "02:55:00",
+        "TimestampFin": "03:45:00"
+      }
+    }
+  ]
+}

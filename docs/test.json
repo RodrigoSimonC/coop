@@ -1,0 +1,72 @@
+{
+  "RoadMapTitle": "Road Map",
+  "RoadMapDescription": "Preuba",
+  "categoryId": "Java",
+  "subCategoryId": null,
+  "weekDuration": "1",
+  "MainvideoUrl": "https://youtu.be/BdNqW63ZaB0?si=WIwMaFMXbgcjBRRe",
+
+  "hitos": [
+
+    {
+      "title": "Introducción cinemática",
+      "hoursSpent": 0.0,
+      "resurce": {
+        "title": "Introducción cinemática",
+        "description": "Sección del curso.",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/BdNqW63ZaB0?si=WIwMaFMXbgcjBRRe",
+        "TimestampInicio": "00:00:00",
+        "TimestampFin": "00:00:19"
+      }
+    },
+    {
+      "title": "Saludo Inicial",
+      "hoursSpent": 0.02,
+      "resurce": {
+        "title": "Saludo Inicial",
+        "description": "Sección del curso.",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/BdNqW63ZaB0?si=WIwMaFMXbgcjBRRe",
+        "TimestampInicio": "00:00:19",
+        "TimestampFin": "00:01:43"
+      }
+    },
+    {
+      "title": "Instalaciones necesarias",
+      "hoursSpent": 0.35,
+      "resurce": {
+        "title": "Instalaciones necesarias",
+        "description": "Instalaciones necesarias para trabajar con Java.",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/BdNqW63ZaB0?si=WIwMaFMXbgcjBRRe",
+        "TimestampInicio": "00:01:43",
+        "TimestampFin": "00:22:48"
+      }
+    },
+    {
+      "title": "¿Qué es Java?",
+      "hoursSpent": 0.35,
+      "resurce": {
+        "title": "¿Qué es Java?",
+        "description": "Concepto y fundamentos de Java.",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/BdNqW63ZaB0?si=WIwMaFMXbgcjBRRe",
+        "TimestampInicio": "00:22:48",
+        "TimestampFin": "00:43:39"
+      }
+    },
+    {
+      "title": "Configuración para Java",
+      "hoursSpent": 0.18,
+      "resurce": {
+        "title": "Configuración para Java",
+        "description": "Configuración del entorno de Java.",
+        "type": "Video",
+        "videoUrl": "https://youtu.be/BdNqW63ZaB0?si=WIwMaFMXbgcjBRRe",
+        "TimestampInicio": "00:43:39",
+        "TimestampFin": "00:54:18"
+      }
+    }
+  ]
+}

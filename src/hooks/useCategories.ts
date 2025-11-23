@@ -2,22 +2,34 @@
 
 import { useState, useEffect } from 'react';
 import { storageService } from '@/lib/storage-service';
+import { firestoreService } from '@/lib/firestore-service';
 import { Category, SubCategory } from '@/types/learning';
 
 export function useCategories() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [subCategories, setSubCategories] = useState<SubCategory[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     loadCategories();
   }, []);
 
-  const loadCategories = () => {
-    const cats = storageService.getCategories();
-    setCategories(cats);
+  const loadCategories = async () => {
+    try {
+      setLoading(true);
+      // ✅ Cargar directamente de Firestore
+      const cats = await firestoreService.getCategories();
+      setCategories(cats);
+      storageService.setCategories(cats); // Actualizar cache
 
-    const subCats = storageService.getSubCategories();
-    setSubCategories(subCats);
+      const subCats = await firestoreService.getSubCategories();
+      setSubCategories(subCats);
+      storageService.setSubCategories(subCats); // Actualizar cache
+    } catch (error) {
+      console.error('Error loading categories:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const createCategory = (data: { name: string; description: string; icon: string; color: string }): boolean => {
@@ -62,6 +74,7 @@ export function useCategories() {
   return {
     categories,
     subCategories,
+    loading,
     loadCategories,
     createCategory,
     createSubCategory,

@@ -1,0 +1,21 @@
+1:"$Sreact.fragment"
+2:I[3179,["528","static/chunks/528-034613cc2f3a0cb6.js","214","static/chunks/214-846aa6fba575b203.js","177","static/chunks/app/layout-0a0a88944547037e.js"],"ThemeProvider"]
+3:I[1063,[],""]
+4:I[7007,["528","static/chunks/528-034613cc2f3a0cb6.js","39","static/chunks/app/error-40c0939cddf307e3.js"],"default"]
+5:I[1483,[],""]
+6:I[708,["528","static/chunks/528-034613cc2f3a0cb6.js","214","static/chunks/214-846aa6fba575b203.js","177","static/chunks/app/layout-0a0a88944547037e.js"],"Toaster"]
+7:I[5034,["528","static/chunks/528-034613cc2f3a0cb6.js","214","static/chunks/214-846aa6fba575b203.js","177","static/chunks/app/layout-0a0a88944547037e.js"],"default"]
+8:I[5234,[],"ClientPageRoot"]
+9:I[1373,["636","static/chunks/5110fa38-a1e0fac905460a5d.js","369","static/chunks/369-2810e8aa2116a4d6.js","479","static/chunks/app/test-firebase/page-712eb1c458797e11.js"],"default"]
+c:I[5125,[],"OutletBoundary"]
+f:I[5125,[],"ViewportBoundary"]
+11:I[5125,[],"MetadataBoundary"]
+13:I[1954,[],""]
+:HL["/_next/static/css/0195d16c4e3ae29d.css","style"]
+0:{"P":null,"b":"8B-NAYp1QUiuq5j2de4-X","p":"","c":["","test-firebase"],"i":false,"f":[[["",{"children":["test-firebase",{"children":["__PAGE__",{}]}]},"$undefined","$undefined",true],["",["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/0195d16c4e3ae29d.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]],["$","html",null,{"lang":"en","suppressHydrationWarning":true,"children":["$","body",null,{"className":"__variable_188709 __variable_9a8899 antialiased ","children":["$","$L2",null,{"attribute":"class","defaultTheme":"system","enableSystem":true,"disableTransitionOnChange":true,"children":[["$","$L3",null,{"parallelRouterKey":"children","error":"$4","errorStyles":[],"errorScripts":[],"template":["$","$L5",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}],["$","$L6",null,{}],["$","$L7",null,{}]]}]}]}]]}],{"children":["test-firebase",["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L5",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],{"children":["__PAGE__",["$","$1","c",{"children":[["$","$L8",null,{"Component":"$9","searchParams":{},"params":{},"promises":["$@a","$@b"]}],"$undefined",null,["$","$Lc",null,{"children":["$Ld","$Le",null]}]]}],{},null,false]},null,false]},null,false],["$","$1","h",{"children":[null,["$","$1","E8KBdBNKxcLh-nxTsSB-v",{"children":[["$","$Lf",null,{"children":"$L10"}],null]}],["$","$L11",null,{"children":"$L12"}]]}],false]],"m":"$undefined","G":["$13","$undefined"],"s":false,"S":true}
+a:{}
+b:{}
+10:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+d:null
+e:null
+12:[["$","title","0",{"children":"Mi Aplicación"}],["$","meta","1",{"name":"description","content":"Aplicación Next.js con Firebase"}]]

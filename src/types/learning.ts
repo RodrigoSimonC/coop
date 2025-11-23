@@ -75,6 +75,11 @@ export interface RoadmapResource {
   url?: string;
   type: 'article' | 'video' | 'course' | 'book' | 'documentation' | 'practice';
   description?: string;
+  // Para videos largos divididos en secciones
+  videoTimestamp?: string; // Formato: "1:30:45" o "5400" (segundos)
+  videoEndTimestamp?: string; // Opcional: fin del segmento
+  isVideoSegment?: boolean; // Indica si es parte de un video más largo
+  parentVideoUrl?: string; // URL del video completo si es un segmento
 }
 
 export type ChallengeLevel = 'easy' | 'medium' | 'hard';

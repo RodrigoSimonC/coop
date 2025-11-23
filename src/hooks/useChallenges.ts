@@ -32,8 +32,7 @@ export function useChallenges() {
       expectedOutput?: string;
     }
   ) => {
-    const currentUser = storageService.getCurrentUser();
-    const userName = currentUser?.name || 'Usuario Demo';
+    const userName = storageService.getCurrentUser() || 'Usuario Demo';
 
     const newChallenge: TechnicalChallenge = {
       id: `challenge-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -90,9 +89,8 @@ export function useChallenges() {
       code?: string;
     }
   ) => {
-    const currentUser = storageService.getCurrentUser();
-    const userName = currentUser?.name || 'Usuario Demo';
-    const userId = currentUser?.id || 'demo-user';
+    const userName = storageService.getCurrentUser() || 'Usuario Demo';
+    const userId = 'demo-user';
 
     const newSolution: ChallengeSolution = {
       id: `solution-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,

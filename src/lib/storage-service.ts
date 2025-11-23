@@ -1,110 +1,142 @@
+/**
+ * Storage Service - Wrapper que usa Firestore
+ * Mantiene la interfaz síncrona para compatibilidad, pero internamente usa Firestore
+ * NOTA: Los métodos síncronos devuelven datos cacheados. Para datos frescos usar los hooks.
+ */
 
 import { Category, SubCategory, Resource, Question, Roadmap } from '@/types/learning';
+import { firestoreService } from './firestore-service';
 
-const STORAGE_KEYS = {
-  categories: 'learnhub_categories',
-  subCategories: 'learnhub_subcategories',
-  resources: 'learnhub_resources',
-  questions: 'learnhub_questions',
-  roadmaps: 'learnhub_roadmaps',
-  currentUser: 'learnhub_current_user',
-};
+// Cache en memoria para métodos síncronos
+let categoriesCache: Category[] = [];
+let subCategoriesCache: SubCategory[] = [];
+let resourcesCache: Resource[] = [];
+let questionsCache: Question[] = [];
+let roadmapsCache: Roadmap[] = [];
 
-const isBrowser = typeof window !== 'undefined';
-
-function readJson<T>(key: string, defaultValue: T): T {
-  if (!isBrowser) return defaultValue;
-  try {
-    const item = window.localStorage.getItem(key);
-    return item ? JSON.parse(item) : defaultValue;
-  } catch (error) {
-    console.error(`Error reading ${key} from localStorage:`, error);
-    return defaultValue;
-  }
-}
-
-function writeJson<T>(key: string, value: T): void {
-  if (!isBrowser) return;
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-  } catch (error) {
-    console.error(`Error writing ${key} to localStorage:`, error);
-  }
+// Inicializar cache
+if (typeof window !== 'undefined') {
+  firestoreService.getCategories().then(data => categoriesCache = data);
+  firestoreService.getSubCategories().then(data => subCategoriesCache = data);
+  firestoreService.getResources().then(data => resourcesCache = data);
+  firestoreService.getQuestions().then(data => questionsCache = data);
+  firestoreService.getRoadmaps().then(data => roadmapsCache = data);
 }
 
 export const storageService = {
+  // Categories
   getCategories(): Category[] {
-    return readJson<Category[]>(STORAGE_KEYS.categories, []);
+    return categoriesCache;
   },
 
   setCategories(categories: Category[]): void {
-    writeJson(STORAGE_KEYS.categories, categories);
+    categoriesCache = categories;
   },
 
   saveCategories(categories: Category[]): void {
-    writeJson(STORAGE_KEYS.categories, categories);
+    categoriesCache = categories;
+    firestoreService.saveCategories(categories).catch(console.error);
   },
 
+  // SubCategories
   getSubCategories(): SubCategory[] {
-    return readJson<SubCategory[]>(STORAGE_KEYS.subCategories, []);
+    return subCategoriesCache;
   },
 
   setSubCategories(subCategories: SubCategory[]): void {
-    writeJson(STORAGE_KEYS.subCategories, subCategories);
+    subCategoriesCache = subCategories;
   },
 
   saveSubCategories(subCategories: SubCategory[]): void {
-    writeJson(STORAGE_KEYS.subCategories, subCategories);
+    subCategoriesCache = subCategories;
+    firestoreService.saveSubCategories(subCategories).catch(console.error);
   },
 
+  // Resources
   getResources(): Resource[] {
-    return readJson<Resource[]>(STORAGE_KEYS.resources, []);
+    return resourcesCache;
   },
 
   setResources(resources: Resource[]): void {
-    writeJson(STORAGE_KEYS.resources, resources);
+    resourcesCache = resources;
   },
 
   saveResources(resources: Resource[]): void {
-    writeJson(STORAGE_KEYS.resources, resources);
+    resourcesCache = resources;
+    firestoreService.saveResources(resources).catch(console.error);
   },
 
+  // Questions
   getQuestions(): Question[] {
-    return readJson<Question[]>(STORAGE_KEYS.questions, []);
+    return questionsCache;
   },
 
   setQuestions(questions: Question[]): void {
-    writeJson(STORAGE_KEYS.questions, questions);
+    questionsCache = questions;
   },
 
   saveQuestions(questions: Question[]): void {
-    writeJson(STORAGE_KEYS.questions, questions);
+    questionsCache = questions;
+    firestoreService.saveQuestions(questions).catch(console.error);
   },
 
+  // Roadmaps
   getRoadmaps(): Roadmap[] {
-    return readJson<Roadmap[]>(STORAGE_KEYS.roadmaps, []);
+    return roadmapsCache;
   },
 
   setRoadmaps(roadmaps: Roadmap[]): void {
-    writeJson(STORAGE_KEYS.roadmaps, roadmaps);
+    roadmapsCache = roadmaps;
   },
 
   saveRoadmaps(roadmaps: Roadmap[]): void {
-    writeJson(STORAGE_KEYS.roadmaps, roadmaps);
+    roadmapsCache = roadmaps;
+    firestoreService.saveRoadmaps(roadmaps).catch(console.error);
   },
 
-  getCurrentUser(): any {
-    return readJson<any>(STORAGE_KEYS.currentUser, null);
+  deleteRoadmap(roadmapId: string): void {
+    roadmapsCache = roadmapsCache.filter(r => r.id !== roadmapId);
+    firestoreService.deleteRoadmap(roadmapId).catch(console.error);
   },
 
-  setCurrentUser(user: any): void {
-    writeJson(STORAGE_KEYS.currentUser, user);
+  deleteResource(resourceId: string): void {
+    resourcesCache = resourcesCache.filter(r => r.id !== resourceId);
+    firestoreService.deleteResource(resourceId).catch(console.error);
   },
 
+  deleteQuestion(questionId: string): void {
+    questionsCache = questionsCache.filter(q => q.id !== questionId);
+    firestoreService.deleteQuestion(questionId).catch(console.error);
+  },
+
+  deleteCategory(categoryId: string): void {
+    categoriesCache = categoriesCache.filter(c => c.id !== categoryId);
+    firestoreService.deleteCategory(categoryId).catch(console.error);
+  },
+
+  deleteSubCategory(subCategoryId: string): void {
+    subCategoriesCache = subCategoriesCache.filter(s => s.id !== subCategoryId);
+    firestoreService.deleteSubCategory(subCategoryId).catch(console.error);
+  },
+
+  // User
+  getCurrentUser(): string {
+    return firestoreService.getCurrentUser();
+  },
+
+  setCurrentUser(username: string): void {
+    firestoreService.setCurrentUser(username);
+  },
+
+  // Utility
   clearAll(): void {
-    if (!isBrowser) return;
-    Object.values(STORAGE_KEYS).forEach((key) => {
-      localStorage.removeItem(key);
-    });
+    categoriesCache = [];
+    subCategoriesCache = [];
+    resourcesCache = [];
+    questionsCache = [];
+    roadmapsCache = [];
+    if (typeof window !== 'undefined') {
+      localStorage.clear();
+    }
   },
 };

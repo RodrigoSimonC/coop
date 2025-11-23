@@ -2,32 +2,38 @@
 
 import { useState, useEffect } from 'react';
 import { storageService } from '@/lib/storage-service';
+import { firestoreService } from '@/lib/firestore-service';
 import { Question, Answer } from '@/types/learning';
 import { toast } from 'sonner';
 import { cacheService, CacheKeys, CacheStrategies } from '@/lib/cache-service';
+import { db } from '@/lib/firebase-config';
+import { collection, onSnapshot } from 'firebase/firestore';
 
 export function useQuestions(currentUser: string) {
-  const [questions, setQuestions] = useState<Question[]>(() => {
-    // Intentar cargar desde caché primero
-    const cached = cacheService.get<Question[]>(CacheKeys.QUESTIONS);
-    if (cached) {
-      console.log('⚡ [useQuestions] Loaded from cache -', cached.length, 'questions');
-      return cached;
-    }
-    
-    // Si no hay caché, cargar desde localStorage
-    const data = storageService.getQuestions();
-    cacheService.set(CacheKeys.QUESTIONS, data, CacheStrategies.STANDARD);
-    console.log('📚 [useQuestions] Initial load - Loaded', data.length, 'questions');
-    return data;
-  });
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const loadQuestions = () => {
-    const data = storageService.getQuestions();
-    cacheService.set(CacheKeys.QUESTIONS, data, CacheStrategies.STANDARD);
-    console.log('📚 [useQuestions] loadQuestions - Loaded', data.length, 'questions');
-    setQuestions(data);
-  };
+  useEffect(() => {
+    // 🔥 Listener en tiempo real de Firestore
+    const unsubscribe = onSnapshot(
+      collection(db, 'questions'),
+      (snapshot) => {
+        const data = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })) as Question[];
+        console.log('🔄 [useQuestions] Real-time update -', data.length, 'questions');
+        setQuestions(data);
+        storageService.setQuestions(data);
+        cacheService.set(CacheKeys.QUESTIONS, data, CacheStrategies.STANDARD);
+        setLoading(false);
+      },
+      (error) => {
+        console.error('❌ Error in questions listener:', error);
+        setLoading(false);
+      }
+    );
+
+    // Cleanup al desmontar
+    return () => unsubscribe();
+  }, []);
 
   const createQuestion = (data: {
     title: string;
@@ -60,7 +66,16 @@ export function useQuestions(currentUser: string) {
     };
 
     const updatedQuestions = [...questions, question];
-    storageService.saveQuestions(updatedQuestions);
+    
+    // ✅ Guardar directamente en Firestore
+    firestoreService.saveQuestion(question).then(() => {
+      console.log('✅ Question saved to Firestore:', question.id);
+    }).catch(error => {
+      console.error('❌ Error saving question to Firestore:', error);
+      toast.error('Error al guardar pregunta en Firestore');
+    });
+    
+    storageService.setQuestions(updatedQuestions); // Solo actualizar cache local
     cacheService.invalidate(CacheKeys.QUESTIONS);
     cacheService.invalidatePattern(/^questions:category:/);
     console.log('➕ [useQuestions] createQuestion - Saved and updating state');
@@ -73,7 +88,16 @@ export function useQuestions(currentUser: string) {
     const updatedQuestions = questions.map(q =>
       q.id === questionId ? { ...q, upvotes: q.upvotes + 1 } : q
     );
-    storageService.saveQuestions(updatedQuestions);
+    
+    // ✅ Guardar solo la pregunta modificada en Firestore
+    const updatedQuestion = updatedQuestions.find(q => q.id === questionId);
+    if (updatedQuestion) {
+      firestoreService.saveQuestion(updatedQuestion).catch(error => {
+        console.error('❌ Error updating question vote:', error);
+      });
+    }
+    
+    storageService.setQuestions(updatedQuestions); // Solo cache
     console.log('👍 [useQuestions] upvoteQuestion - Updating state');
     setQuestions(updatedQuestions);
     toast.success('Voto registrado');
@@ -120,7 +144,15 @@ export function useQuestions(currentUser: string) {
       return q;
     });
 
-    storageService.saveQuestions(updatedQuestions);
+    // ✅ Guardar solo la pregunta modificada en Firestore
+    const updatedQuestion = updatedQuestions.find(q => q.id === questionId);
+    if (updatedQuestion) {
+      firestoreService.saveQuestion(updatedQuestion).catch(error => {
+        console.error('❌ Error saving answer:', error);
+      });
+    }
+    
+    storageService.setQuestions(updatedQuestions); // Solo cache
     cacheService.invalidate(CacheKeys.QUESTIONS);
     if (parentAnswerId) {
       cacheService.invalidate(CacheKeys.questionDetail(questionId));
@@ -132,8 +164,21 @@ export function useQuestions(currentUser: string) {
   };
 
   const deleteQuestion = (questionId: string) => {
+    const question = questions.find(q => q.id === questionId);
+    const currentUser = firestoreService.getCurrentUser();
+    
+    if (!question) {
+      toast.error('Pregunta no encontrada');
+      return;
+    }
+    
+    if (question.author !== currentUser) {
+      toast.error('Solo el creador puede eliminar esta pregunta');
+      return;
+    }
+    
     const updatedQuestions = questions.filter(q => q.id !== questionId);
-    storageService.saveQuestions(updatedQuestions);
+    storageService.deleteQuestion(questionId); // ✅ Ahora SÍ borra de Firestore
     cacheService.invalidate(CacheKeys.QUESTIONS);
     cacheService.invalidate(CacheKeys.questionDetail(questionId));
     cacheService.invalidatePattern(/^questions:category:/);
@@ -154,11 +199,11 @@ export function useQuestions(currentUser: string) {
 
   return {
     questions,
+    loading,
     createQuestion,
     upvoteQuestion,
     addAnswer,
     deleteQuestion,
     filterQuestions,
-    loadQuestions,
   };
 }

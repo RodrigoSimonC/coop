@@ -1,0 +1,47 @@
+🔶 Continuación de curso
+02:16:14 Bucle for
+02:27:26 while
+02:32:39 do while
+02:36:11 Controles de flujo (break, continue, return)
+02:41:08 Arreglos matrices vectores
+
+🔷 PRÁCTICA 2
+02:55:21 PRACTICA 2: Juego del ahorcado
+03:16:41 Configuración de GIT
+03:17:43 Repositorio externo en GITHUB
+03:21:43 README.md
+
+🔶 Continuación de curso
+03:26:02 POO Programación orientada a objetos
+03:30:53 Clases, atributos y métodos
+03:51:58 Constructores
+04:05:53 Características de la POO
+04:11:03 Encapsulamiento: getters y setters
+04:20:17 Herencia
+04:30:37 static
+04:35:56 Clase Abstracta
+04:43:59 Interfaces
+05:00:09 Manejo de errores: try catch
+05:08:16 Exceptions
+05:18:19 Colecciones
+05:29:28 Hashset, Treeset y LinkedHashSet
+05:40:31 ArrayList, LinkedList, Vector
+05:47:02 HashMap, TreeMap, LinkedMap
+
+🔷 PRÁCTICA 3
+05:58:19 Conceptos introductorios para la práctica 3
+06:17:32 PRACTICA 3: API REST con CRUD
+06:19:30 Spring Initializr
+06:23:47 POM
+06:25:10 Maven Repository
+06:34:14 Entities
+06:38:00 JPA Repositories
+06:40:24 Controllers
+06:58:30 Application properties
+06:59:45 .env (variables de entorno)
+07:04:30 Docker
+07:12:00 PostgreSQL
+07:14:48 Postman
+07:16:55 Códigos HTTP
+07:21:53 Subir a repositorio Github
+07:26:55 Despliegue en Railway

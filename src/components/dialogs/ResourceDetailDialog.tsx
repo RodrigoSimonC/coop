@@ -9,6 +9,7 @@ import { Trash2 } from 'lucide-react';
 import { Resource } from '@/types/learning';
 import { MentionTextarea } from '@/components/MentionTextarea';
 import { MentionText } from '@/components/MentionText';
+import { getCurrentUser } from '@/lib/auth-service';
 
 interface ResourceDetailDialogProps {
   open: boolean;
@@ -81,7 +82,7 @@ export function ResourceDetailDialog({
             </div>
           </div>
         </div>
-        {onDelete && (
+        {onDelete && getCurrentUser()?.username === resource.author && (
           <DialogFooter className="border-t pt-4">
             <Button
               variant="destructive"

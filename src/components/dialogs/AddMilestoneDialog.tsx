@@ -42,6 +42,8 @@ export function AddMilestoneDialog({
     url: '',
     type: 'article' as RoadmapResource['type'],
     description: '',
+    videoTimestamp: '',
+    videoEndTimestamp: '',
   });
 
   const handleAddResource = () => {
@@ -53,6 +55,10 @@ export function AddMilestoneDialog({
       url: currentResource.url || undefined,
       type: currentResource.type,
       description: currentResource.description || undefined,
+      videoTimestamp: currentResource.videoTimestamp || undefined,
+      videoEndTimestamp: currentResource.videoEndTimestamp || undefined,
+      isVideoSegment: currentResource.type === 'video' && !!currentResource.videoTimestamp,
+      parentVideoUrl: currentResource.type === 'video' && currentResource.videoTimestamp ? currentResource.url : undefined,
     };
 
     setResources([...resources, newResource]);
@@ -61,6 +67,8 @@ export function AddMilestoneDialog({
       url: '',
       type: 'article',
       description: '',
+      videoTimestamp: '',
+      videoEndTimestamp: '',
     });
   };
 
@@ -236,6 +244,42 @@ export function AddMilestoneDialog({
                   placeholder="¿Por qué es útil este recurso?"
                 />
               </div>
+
+              {/* Timestamps para videos */}
+              {currentResource.type === 'video' && (
+                <div className="grid grid-cols-2 gap-3 p-3 bg-primary/5 rounded border border-primary/20">
+                  <div>
+                    <Label htmlFor="r-timestamp" className="text-xs">
+                      Timestamp inicio (opcional)
+                    </Label>
+                    <Input
+                      id="r-timestamp"
+                      value={currentResource.videoTimestamp}
+                      onChange={(e) => setCurrentResource({ ...currentResource, videoTimestamp: e.target.value })}
+                      placeholder="0:00 o 1:30:45"
+                      className="h-8 text-sm"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Para dividir un video largo en secciones
+                    </p>
+                  </div>
+                  <div>
+                    <Label htmlFor="r-end-timestamp" className="text-xs">
+                      Timestamp fin (opcional)
+                    </Label>
+                    <Input
+                      id="r-end-timestamp"
+                      value={currentResource.videoEndTimestamp}
+                      onChange={(e) => setCurrentResource({ ...currentResource, videoEndTimestamp: e.target.value })}
+                      placeholder="5:30 o 1:45:00"
+                      className="h-8 text-sm"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Fin de esta sección
+                    </p>
+                  </div>
+                </div>
+              )}
 
               <Button 
                 type="button" 

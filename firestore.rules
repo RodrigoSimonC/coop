@@ -1,0 +1,88 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ========================================
+    // REGLAS DE SEGURIDAD - FIRESTORE
+    // ========================================
+    // Como no usas Firebase Authentication, estas reglas son básicas
+    // Para máxima seguridad, implementa Firebase Auth más adelante
+    
+    // Lectura: Todos pueden leer todo (para roadmaps públicos)
+    match /{document=**} {
+      allow read: if true;
+    }
+    
+    // CATEGORÍAS - Solo ciertos usuarios pueden escribir
+    match /categories/{categoryId} {
+      allow create: if true; // Cualquiera puede crear
+      allow update: if request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if true; // Temporal - sin auth
+    }
+    
+    match /subCategories/{subCategoryId} {
+      allow create: if true;
+      allow update: if request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if true; // Temporal - sin auth
+    }
+    
+    // RECURSOS - Cualquiera puede crear, solo el autor puede modificar
+    match /resources/{resourceId} {
+      allow create: if true;
+      allow update: if request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if true; // Temporal - sin auth
+    }
+    
+    // PREGUNTAS - Cualquiera puede crear, solo el autor puede modificar
+    match /questions/{questionId} {
+      allow create: if true;
+      allow update: if request.resource.data.author == resource.data.author;
+      allow delete: if true; // Temporal - sin auth no podemos validar el autor
+    }
+    
+    // ROADMAPS - Cualquiera puede crear, solo el autor puede modificar
+    match /roadmaps/{roadmapId} {
+      allow create: if true;
+      allow update: if request.resource.data.author == resource.data.author;
+      allow delete: if true; // Temporal - sin auth no podemos validar el autor
+    }
+    
+    // DESAFÍOS TÉCNICOS - Igual que roadmaps (están embebidos pero por si se separan)
+    match /challenges/{challengeId} {
+      allow read: if true;
+      allow create: if true;
+      allow update, delete: if true; // Temporal - sin auth
+    }
+    
+    // USUARIOS - Información de perfil
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if true; // Temporal - mejorar cuando agregues auth
+    }
+    
+    // PROGRESO DE USUARIOS - Progreso individual por usuario
+    match /userProgress/{progressId} {
+      allow read: if true;
+      allow write: if true; // Temporal - sin auth no podemos validar el userId
+    }
+    
+    // SEGUIDORES DE ROADMAPS - Quien sigue qué roadmaps
+    match /roadmapFollowers/{followId} {
+      allow read: if true; // Todos pueden ver quién sigue qué
+      allow write: if true; // Temporal - sin auth no podemos validar el userId
+    }
+    
+    // COMENTARIOS EN HITOS - Comentarios en hitos de roadmaps
+    match /milestoneComments/{commentId} {
+      allow read: if true; // Todos pueden leer comentarios
+      allow create: if true; // Cualquiera puede comentar
+      allow delete: if true; // Temporal - sin auth no podemos validar el userId
+      allow update: if false; // Los comentarios no se editan, solo se eliminan
+    }
+    
+    // COLECCIÓN DE PRUEBA (para testing)
+    match /test/{docId} {
+      allow read, write: if true;
+    }
+  }
+}

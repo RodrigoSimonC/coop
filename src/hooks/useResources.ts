@@ -2,30 +2,38 @@
 
 import { useState, useEffect } from 'react';
 import { storageService } from '@/lib/storage-service';
+import { firestoreService } from '@/lib/firestore-service';
 import { Resource, ResourceComment } from '@/types/learning';
 import { toast } from 'sonner';
 import { cacheService, CacheKeys, CacheStrategies } from '@/lib/cache-service';
+import { db } from '@/lib/firebase-config';
+import { collection, onSnapshot } from 'firebase/firestore';
 
 export function useResources(currentUser: string) {
-  const [resources, setResources] = useState<Resource[]>(() => {
-    const cached = cacheService.get<Resource[]>(CacheKeys.RESOURCES);
-    if (cached) {
-      console.log('⚡ [useResources] Loaded from cache -', cached.length, 'resources');
-      return cached;
-    }
-    
-    const data = storageService.getResources();
-    cacheService.set(CacheKeys.RESOURCES, data, CacheStrategies.STANDARD);
-    console.log('📚 [useResources] Initial load - Loaded', data.length, 'resources');
-    return data;
-  });
+  const [resources, setResources] = useState<Resource[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const loadResources = () => {
-    const data = storageService.getResources();
-    cacheService.set(CacheKeys.RESOURCES, data, CacheStrategies.STANDARD);
-    console.log('📚 [useResources] loadResources - Loaded', data.length, 'resources');
-    setResources(data);
-  };
+  useEffect(() => {
+    // 🔥 Listener en tiempo real de Firestore
+    const unsubscribe = onSnapshot(
+      collection(db, 'resources'),
+      (snapshot) => {
+        const data = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })) as Resource[];
+        console.log('🔄 [useResources] Real-time update -', data.length, 'resources');
+        setResources(data);
+        storageService.setResources(data);
+        cacheService.set(CacheKeys.RESOURCES, data, CacheStrategies.STANDARD);
+        setLoading(false);
+      },
+      (error) => {
+        console.error('❌ Error in resources listener:', error);
+        setLoading(false);
+      }
+    );
+
+    // Cleanup al desmontar
+    return () => unsubscribe();
+  }, []);
 
   const createResource = (data: {
     title: string;
@@ -64,7 +72,16 @@ export function useResources(currentUser: string) {
     };
 
     const updatedResources = [...resources, resource];
-    storageService.saveResources(updatedResources);
+    
+    // ✅ Guardar directamente en Firestore
+    firestoreService.saveResource(resource).then(() => {
+      console.log('✅ Resource saved to Firestore:', resource.id);
+    }).catch(error => {
+      console.error('❌ Error saving resource to Firestore:', error);
+      toast.error('Error al guardar recurso en Firestore');
+    });
+    
+    storageService.setResources(updatedResources); // Solo cache
     cacheService.invalidate(CacheKeys.RESOURCES);
     cacheService.invalidatePattern(/^resources:category:/);
     console.log('➕ [useResources] createResource - Saved and updating state');
@@ -77,7 +94,14 @@ export function useResources(currentUser: string) {
     const updatedResources = resources.map(r =>
       r.id === resourceId ? { ...r, upvotes: r.upvotes + 1 } : r
     );
-    storageService.saveResources(updatedResources);
+    
+    // ✅ Guardar solo el recurso modificado
+    const updatedResource = updatedResources.find(r => r.id === resourceId);
+    if (updatedResource) {
+      firestoreService.saveResource(updatedResource).catch(console.error);
+    }
+    
+    storageService.setResources(updatedResources);
     console.log('👍 [useResources] upvoteResource - Updating state');
     setResources(updatedResources);
     toast.success('Voto registrado');
@@ -87,7 +111,14 @@ export function useResources(currentUser: string) {
     const updatedResources = resources.map(r =>
       r.id === resourceId ? { ...r, downvotes: r.downvotes + 1 } : r
     );
-    storageService.saveResources(updatedResources);
+    
+    // ✅ Guardar solo el recurso modificado
+    const updatedResource = updatedResources.find(r => r.id === resourceId);
+    if (updatedResource) {
+      firestoreService.saveResource(updatedResource).catch(console.error);
+    }
+    
+    storageService.setResources(updatedResources);
     console.log('👎 [useResources] downvoteResource - Updating state');
     setResources(updatedResources);
   };
@@ -105,7 +136,13 @@ export function useResources(currentUser: string) {
         ? { ...r, comments: [...r.comments, comment] }
         : r
     );
-    storageService.saveResources(updatedResources);
+    // ✅ Guardar solo el recurso modificado
+    const updatedResource = updatedResources.find(r => r.id === resourceId);
+    if (updatedResource) {
+      firestoreService.saveResource(updatedResource).catch(console.error);
+    }
+    
+    storageService.setResources(updatedResources);
     cacheService.invalidate(CacheKeys.RESOURCES);
     cacheService.invalidate(CacheKeys.resourceDetail(resourceId));
     console.log('💬 [useResources] addComment - Added comment, updating state with', updatedResources.find(r => r.id === resourceId)?.comments.length, 'comments');
@@ -115,8 +152,21 @@ export function useResources(currentUser: string) {
   };
 
   const deleteResource = (resourceId: string) => {
+    const resource = resources.find(r => r.id === resourceId);
+    const currentUser = firestoreService.getCurrentUser();
+    
+    if (!resource) {
+      toast.error('Recurso no encontrado');
+      return;
+    }
+    
+    if (resource.author !== currentUser) {
+      toast.error('Solo el creador puede eliminar este recurso');
+      return;
+    }
+    
     const updatedResources = resources.filter(r => r.id !== resourceId);
-    storageService.saveResources(updatedResources);
+    storageService.deleteResource(resourceId); // ✅ Ahora SÍ borra de Firestore
     cacheService.invalidate(CacheKeys.RESOURCES);
     cacheService.invalidate(CacheKeys.resourceDetail(resourceId));
     cacheService.invalidatePattern(/^resources:category:/);
@@ -137,12 +187,12 @@ export function useResources(currentUser: string) {
 
   return {
     resources,
+    loading,
     createResource,
     upvoteResource,
     downvoteResource,
     addComment,
     deleteResource,
     filterResources,
-    loadResources,
   };
 }

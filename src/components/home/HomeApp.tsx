@@ -3,7 +3,10 @@
 import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { BookOpen, Home as HomeIcon, Library, HelpCircle, Route, User, Filter } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { BookOpen, Home as HomeIcon, Library, HelpCircle, Route, User, Filter, LogOut } from 'lucide-react';
+import { getCurrentUser, logoutUser } from '@/lib/auth-service';
+import { NotificationBell } from '@/components/NotificationBell';
 
 // Custom Hooks
 import { useCategories } from '@/hooks/useCategories';
@@ -34,7 +37,10 @@ export default function HomeApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedMilestoneFilter, setSelectedMilestoneFilter] = useState<string>('');
-  const [currentUser] = useState('Usuario Demo');
+  
+  // Usuario autenticado
+  const currentUserData = getCurrentUser();
+  const currentUser = currentUserData?.username || 'guest';
 
   // Custom hooks para lógica de negocio
   const categoriesHook = useCategories();
@@ -120,10 +126,10 @@ export default function HomeApp() {
     setShowRoadmapDetail(true);
   };
 
+  // ⚠️ Ya no se usa - el progreso ahora es manejado por useUserProgress en RoadmapDetailDialog
   const handleToggleMilestone = (milestoneId: string) => {
-    if (!selectedRoadmap) return;
-    roadmapsHook.toggleMilestone(selectedRoadmap.id, milestoneId);
-    console.log('✅ [HomeApp] handleToggleMilestone - Milestone toggled, React will auto-update');
+    // Deprecated: el progreso ahora es individual por usuario
+    console.log('⚠️ handleToggleMilestone deprecated - usar useUserProgress');
   };
 
   const handleAddMilestone = (milestoneData: any) => {
@@ -170,6 +176,16 @@ export default function HomeApp() {
                 <User className="w-4 h-4" />
                 {currentUser}
               </Badge>
+              <NotificationBell />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={logoutUser}
+                className="flex items-center gap-2"
+              >
+                <LogOut className="w-4 h-4" />
+                <span className="hidden sm:inline">Cerrar Sesión</span>
+              </Button>
             </div>
           </div>
         </div>
